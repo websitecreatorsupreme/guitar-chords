@@ -26,7 +26,8 @@
     line-height:1.45; -webkit-font-smoothing:antialiased;
   }
   html{scrollbar-gutter:stable}   /* la barre de défilement ne décale pas la page d'un onglet à l'autre */
-  main{max-width:1200px; margin:0 auto; padding:14px 20px 16px}   /* même largeur sur tous les onglets */
+  :root{--side:clamp(260px,26vw,370px)}   /* colonne de droite : même largeur dans Chords et Songs */
+  main{max-width:1720px; margin:0 auto; padding:14px 24px 16px}   /* même largeur sur tous les onglets */
   h1{font-size:1.4rem; margin:0; letter-spacing:-.01em}
   .label{font-size:.72rem; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); margin:0 0 6px}
 
@@ -188,7 +189,7 @@
   @media (max-width:899px){ #scRoot{gap:8px} #scRoot button{font-size:1.05rem} }
   @media (max-width:699px){ #scRoot{grid-template-columns:repeat(6,minmax(0,1fr))} }
   .chords-layout{
-    display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); column-gap:28px; align-items:start;
+    display:grid; grid-template-columns:minmax(0,1fr) var(--side); column-gap:28px; align-items:start;
     grid-template-areas:"figure display" "figure levels" "figure timer"; grid-template-rows:auto auto 1fr;
   }
   .chords-layout .figure{grid-area:figure}
@@ -241,7 +242,7 @@
   .song-chords figure{margin:0; padding:6px 4px 4px; background:var(--card); border-radius:14px; box-shadow:0 2px 14px rgba(0,0,0,.08); text-align:center}
   .song-chords figcaption{color:#111; font-weight:700; font-size:1.15rem; line-height:1.25}
   .song-chords svg{display:block; width:100%; height:auto; max-height:116px}
-  .song-grid{display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:20px 28px; margin-top:16px}
+  .song-grid{display:grid; grid-template-columns:minmax(0,1fr) var(--side); gap:20px 28px; margin-top:16px}
   #viewSongs .song-tab{flex:1; display:flex; flex-direction:column; padding:10px 12px 12px; min-height:240px}
   #viewSongs .song-tab h2{margin-bottom:8px; font-size:1.15rem; font-weight:700}
   #songTab{
@@ -259,7 +260,7 @@
   #songText{margin:0; overflow-x:auto; color:var(--ink); tab-size:4; font:1rem/1.35 ui-monospace,SFMono-Regular,Menlo,monospace}
   .song-main{display:flex; flex-direction:column; min-height:0}
   /* repères sur la tablature : une marge à gauche avec l'heure (et la partie), le défilement les suit */
-  .sheet-head{display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; margin-bottom:8px}
+  .sheet-head{display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; margin-bottom:8px; padding-left:7.5rem}   /* au même départ que le texte */
   .sheet-head .label{margin:0}
   .modes.track-actions.sync-start{margin-top:14px}
   .sync-start:has(#cueStart[hidden]){display:none}
@@ -272,7 +273,7 @@
   /* les liens discrets restent des liens, même parmi des pastilles */
   .modes.cue-actions button.reset,.modes.part-actions button.reset,.modes.form-actions button.reset{background:none; border:0; border-radius:0; min-width:0; padding:0; font-size:.75rem; font-weight:400; color:var(--muted)}
   .modes.cue-actions button.play{min-width:0; padding:4px 16px; font-size:.85rem}
-  #songText.cued .tab-line{display:flex; align-items:center; min-height:1.35em; border-radius:6px}
+  .tab-line{display:flex; align-items:center; min-height:1.35em; border-radius:6px}
   /* l'étendue de la partie qu'on place, et la saisie en cours */
   #songText.cued .tab-line.in-part{background:var(--chip); border-radius:0}
   .tab-line.in-part .tab-gutter{align-self:stretch; box-shadow:inset -3px 0 var(--accent)}
@@ -280,8 +281,9 @@
   #songText.cued .tab-line.now{background:var(--chip)}
   #songText.cueing .tab-line{cursor:pointer}
   #songText.cueing .tab-line:hover{background:var(--chip-hover)}
-  .tab-gutter{flex:none; width:8.25rem; display:flex; justify-content:flex-end; align-items:center; gap:4px; padding-right:12px; overflow:hidden}
+  .tab-gutter{flex:none; width:7.5rem; display:flex; justify-content:flex-end; align-items:center; gap:4px; padding-right:12px; overflow:hidden}
   .tab-code{white-space:pre}
+  .tab-code.words{flex:1; min-width:0; white-space:pre-wrap; overflow-wrap:anywhere}
   .cue,.cue-remove{font:600 .72rem/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; border:0; border-radius:999px; background:var(--chip-hover); color:var(--ink); cursor:pointer}
   .cue{min-width:0; padding:0 9px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .cue.on{background:var(--ink); color:var(--bg)}
@@ -361,6 +363,7 @@
   .song-meta:last-child{margin-bottom:0}
   .song-meta a{margin-right:16px; color:var(--muted); text-underline-offset:2px; white-space:nowrap}
   .song-meta a:hover{color:var(--ink)}
+  #songInfo{white-space:pre-wrap; overflow-wrap:anywhere; max-height:32vh; overflow:auto}   /* les retours à la ligne sont gardés */
   /* Play garde la même largeur quand il devient « Pause » ou « Stop » */
   .modes.track-actions button#trackPlay,.modes.strum-actions button#strumPlay{width:100px; min-width:0; padding-left:0; padding-right:0}
   /* de l'air entre les groupes de la colonne : morceau, rythmique, repères (resserrés sur un écran bas) */
@@ -449,6 +452,7 @@
     display:block; width:100%; margin-top:6px; padding:10px 12px; border:2px solid transparent; border-radius:12px; resize:vertical;
     font:.95rem/1.35 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:0; text-transform:none; white-space:pre; color:var(--ink); background:var(--chip);
   }
+  .song-form textarea#fInfo{font-family:inherit; font-size:.95rem; font-weight:400; line-height:1.5; white-space:pre-wrap; resize:vertical; min-height:7em}
   .song-form textarea:focus-visible,.song-form select:focus-visible{outline:3px solid var(--accent); outline-offset:1px}
   .chord-row button{width:34px; height:34px; border:0; border-radius:999px; font-size:1.2rem; line-height:1; color:var(--ink); background:var(--chip); cursor:pointer}
   .chord-row button:hover,.strum-edit button:hover{background:var(--chip-hover)}
@@ -797,7 +801,6 @@
         <div class="strum-edit" id="fStrum"></div>
         <div class="form-pair">
           <label>Tempo (bpm)<input type="number" id="fTempo" min="30" max="260"></label>
-          <label>Informations<input type="text" id="fInfo" placeholder="Accordage, capo, tonalité" autocomplete="off"></label>
         </div>
         <label>Lien vers les accords<input type="text" id="fSource" inputmode="url" placeholder="https://" autocomplete="off"></label>
         <label>Lien vers la tablature<input type="text" id="fTabSource" inputmode="url" placeholder="https://" autocomplete="off"></label>
@@ -808,6 +811,7 @@
           <button type="button" class="reset" id="fDelete">Supprimer</button>
         </div>
       </div>
+      <label class="form-tab">Infos complémentaires<textarea id="fInfo" rows="5" placeholder="Accordage, capo, tonalité, conseils de jeu…&#10;Tu peux aller à la ligne."></textarea></label>
       <label class="form-tab">Tablature<textarea id="fTab" rows="8" wrap="off" spellcheck="false" placeholder="Colle ou modifie la tablature ici : elle reste enregistrée dans ce navigateur."></textarea></label>
     </form>
     </section>
@@ -2616,7 +2620,6 @@ function renderTabView(){
   const last = after.length ? Math.min(...after) : lines.length;
   box.className = lined ? `cued${syncing ? ' cueing' : ''}` : '';
   $('songSheet').classList.toggle('roomy', cues.length > 0 || syncing);
-  if (!lined){ box.textContent = sheetOf(songId).text; return; }     // texte brut : rien de collé n'est interprété
   const scrolled = box.scrollTop;
   box.innerHTML = lines.map((line, i) => {
     const chips = cues.filter(c => c.line === i).map(c =>
@@ -2624,10 +2627,33 @@ function renderTabView(){
       (syncing ? `<button type="button" class="cue-remove" data-uncue="${c.k}" aria-label="Retirer cette ancre">×</button>` : '')).join('') +
       (pending && pending.line === i ? `<span class="cue pending">${pending.label}</span>` : '');
     const spot = `${now && now.line === i ? ' now' : ''}${first !== null && i >= first && i < last ? ' in-part' : ''}`;
-    return `<span class="tab-line${spot}" data-line="${i}"${syncing ? ' tabindex="0"' : ''}><span class="tab-gutter">${chips}</span><span class="tab-code">${esc(line)}</span></span>`;
+    return `<span class="tab-line${spot}" data-line="${i}"${syncing ? ' tabindex="0"' : ''}><span class="tab-gutter">${chips}</span>` +
+      `<span class="tab-code${wraps(line) ? ' words' : ''}">${esc(line)}</span></span>`;     // rien de collé n'est interprété
   }).join('');
   box.scrollTop = scrolled;
+  fitTab();
 }
+// une phrase très longue peut aller à la ligne ; les lignes de cordes (et les lignes ordinaires) restent entières
+const wraps = line => line.trimEnd().length > 90 && !/\|.*-|-{3,}/.test(line);
+const widestLine = tab => Math.max(40, ...tab.split('\n').filter(line => !wraps(line)).map(line => line.trimEnd().length));
+let charRatio = 0;                                           // largeur d'un caractère de la tablature, en fraction de sa taille
+function measureChar(box){
+  try {
+    const pen = document.createElement('canvas').getContext('2d');
+    pen.font = `100px ${getComputedStyle(box).fontFamily}`;
+    return pen.measureText('0'.repeat(20)).width / 2000 || .62;
+  } catch(e){ return .62; }
+}
+// une même taille de caractères pour toutes les tablatures : celle qui fait tenir la plus large, entre 11 et 16 px
+function fitTab(){
+  const box = $('songText');
+  if (!box.clientWidth) return;
+  charRatio = charRatio || measureChar(box);
+  const gutter = box.querySelector('.tab-gutter'), room = box.clientWidth - (gutter ? gutter.offsetWidth : 0) - 6;
+  const chars = Math.max(...allSongs().map(s => widestLine(sheetOf(s.id).text)));
+  box.style.fontSize = `${Math.min(16, Math.max(11, Math.floor(10 * room / (chars * charRatio)) / 10))}px`;
+}
+addEventListener('resize', fitTab);
 function startCueing(){
   Object.assign(cueUI, { active:true, source:part.selected || '', note:'' });
   part.selected = null; clearTimeout(part.watch);              // « Tout » : l'écoute ne s'arrête pas pendant la saisie
