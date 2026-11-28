@@ -283,6 +283,9 @@
   #songText.cueing .tab-line:hover{background:var(--chip-hover)}
   .tab-gutter{flex:none; width:7.5rem; display:flex; justify-content:flex-end; align-items:center; gap:4px; padding-right:12px; overflow:hidden}
   .tab-code{white-space:pre}
+  /* au fil de la musique : ce qui a été joué passe en orange, colonne après colonne dans la portée en cours */
+  .tab-code.read{color:var(--accent)}
+  .tab-code.reading{background:linear-gradient(90deg,var(--accent) var(--read),var(--ink) var(--read)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent}
   .tab-code.words{flex:1; min-width:0; white-space:pre-wrap; overflow-wrap:anywhere}
   .cue,.cue-remove{font:600 .72rem/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; border:0; border-radius:999px; background:var(--chip-hover); color:var(--ink); cursor:pointer}
   .cue{min-width:0; padding:0 9px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
@@ -2648,6 +2651,7 @@ function renderTabView(){
   const after = first === null ? [] : cues.filter(c => c.part && c.part !== own && c.line > first).map(c => c.line);
   const last = after.length ? Math.min(...after) : lines.length;
   box.className = lined ? `cued${syncing ? ' cueing' : ''}` : '';
+  tabState = { cues:placedCues(), lines };
   $('songSheet').classList.toggle('roomy', cues.length > 0 || syncing);
   const scrolled = box.scrollTop;
   box.innerHTML = lines.map((line, i) => {
@@ -2661,6 +2665,7 @@ function renderTabView(){
   }).join('');
   box.scrollTop = scrolled;
   fitTab(); fitSide();
+  paintTab();
 }
 // une phrase très longue peut aller à la ligne ; les lignes de cordes (et les lignes ordinaires) restent entières
 const wraps = line => line.trimEnd().length > 90 && !/\|.*-|-{3,}/.test(line);
@@ -2756,6 +2761,78 @@ function markCue(){
   if ((now ? now.k : -1) === follow.cue) return;
   renderTabView(); showAnchor(now);
 }
+/* ---------- la tablature se colore à mesure que le morceau avance ----------
+   La tablature ne dit pas le rythme : entre deux ancres, la couleur avance à vitesse régulière, de gauche à droite,
+   morceau après morceau (les cordes d'une même portée ensemble). Plus il y a d'ancres, plus c'est juste. */
+const STRINGS = /\|.*-|-{3,}/;
+const CHORD_LINE = /^\s*(?:(?:[A-G][#b]?(?:maj|min|m|dim|aug|sus|add)?\d*(?:(?:sus|add|b)\d+)?(?:\/[A-G][#b]?)?|\||x\d+|N\.?C\.?)(?:\s+|$))+$/;
+// où en est la lecture : pour chaque ligne déjà atteinte, le nombre de caractères joués (Infinity : toute la ligne)
+function readingAt(cues, time, lines, parts, length){
+  const from = activeCue(cues, time);
+  if (!from) return null;
+  const next = cues[cues.indexOf(from) + 1], inside = from.part ? parts.find(p => p.id === from.part)
+    : parts.find(p => from.time >= p.start - .05 && from.time < p.end);
+  let until = Math.min(next ? next.time : Infinity, inside ? inside.end : Infinity);
+  if (!Number.isFinite(until)) until = length;
+  const done = Number.isFinite(until) && until > from.time ? Math.min(1, Math.max(0, (time - from.time) / (until - from.time))) : 0;
+  const below = cues.filter(c => c.line > from.line).map(c => c.line), last = below.length ? Math.min(...below) : lines.length;
+  // ce passage, découpé en morceaux joués l'un après l'autre : une portée (des lignes de cordes qui se suivent),
+  // une ligne d'accords avec ce qui est écrit dessous, ou une ligne seule ; les titres et les vides ne prennent pas de temps
+  const units = [];
+  for (let i = from.line; i < last; i++){
+    if (!lines[i].trim() || HEADING.test(lines[i])) continue;
+    const unit = { first:i, last:i, begin:0, end:0 }, under = i + 1 < last ? lines[i + 1] : '';
+    const chords = CHORD_LINE.test(lines[i]);
+    if (chords && STRINGS.test(under)) unit.last = i + 1;                     // accords posés au-dessus d'une portée
+    else if (chords && under.trim() && !CHORD_LINE.test(under) && !HEADING.test(under)) unit.last = i + 1;
+    if (STRINGS.test(lines[unit.last])){
+      while (unit.last + 1 < last && STRINGS.test(lines[unit.last + 1])) unit.last++;
+      unit.begin = Math.min(...lines.slice(unit.first, unit.last + 1).filter(l => STRINGS.test(l)).map(l => l.indexOf('|') + 1));
+    }
+    for (let k = unit.first; k <= unit.last; k++) unit.end = Math.max(unit.end, lines[k].trimEnd().length);
+    units.push(unit); i = unit.last;
+  }
+  const read = new Map();
+  for (let i = 0; i < from.line; i++) read.set(i, Infinity);
+  let left = done * units.reduce((total, u) => total + u.end - u.begin, 0), reached = from.line;
+  for (const unit of units){
+    const width = unit.end - unit.begin;
+    for (; reached < unit.first; reached++) read.set(reached, Infinity);        // titres et phrases entre deux portées
+    const columns = left >= width ? Infinity : unit.begin + left;
+    for (let i = unit.first; i <= unit.last; i++) read.set(i, columns);
+    reached = unit.last + 1;
+    if (columns !== Infinity) return read;
+    left -= width;
+  }
+  if (done >= 1) for (; reached < last; reached++) read.set(reached, Infinity);
+  return read;
+}
+let tabState = { cues:[], lines:[] };                        // ancres et lignes affichées, relues à chaque dessin
+function paintTab(){
+  const box = $('songText'), audio = $('trackAudio');
+  if (!box.querySelectorAll) return;
+  const live = track.url !== null && !cueUI.active && part.editing === null && tabState.cues.length > 0;
+  const read = live ? readingAt(tabState.cues, audio.currentTime || 0, tabState.lines, partsOf(songId), audio.duration) : null;
+  box.querySelectorAll('.tab-code').forEach((code, i) => {
+    const columns = read ? read.get(i) : undefined;
+    const whole = columns !== undefined && (columns === Infinity || columns >= tabState.lines[i].trimEnd().length || wraps(tabState.lines[i]));
+    const partly = !whole && columns !== undefined && columns > 0, mark = whole ? 'all' : partly ? columns.toFixed(1) : '';
+    if (code.dataset.read === mark) return;
+    code.dataset.read = mark;
+    code.classList.toggle('read', whole);
+    code.classList.toggle('reading', partly);
+    if (partly) code.style.setProperty('--read', `${mark}ch`);
+  });
+}
+let paintFrame = null;
+function paintLoop(){
+  paintFrame = null;
+  if ($('trackAudio').paused !== false || !tabState.cues.length) return;
+  paintTab();
+  paintFrame = requestAnimationFrame(paintLoop);
+}
+$('trackAudio').addEventListener('play', () => { if (paintFrame === null) paintFrame = requestAnimationFrame(paintLoop); });
+['timeupdate', 'seeked', 'pause'].forEach(type => $('trackAudio').addEventListener(type, paintTab));
 $('trackAudio').addEventListener('timeupdate', markCue);
 $('trackAudio').addEventListener('seeked', markCue);
 $('cueStart').addEventListener('click', startCueing);
