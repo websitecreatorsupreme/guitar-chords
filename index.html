@@ -257,10 +257,10 @@
   .modes.song-actions button{padding-top:4px; padding-bottom:4px}
   .song-actions button.idle{visibility:hidden}   /* rien à valider tant que la zone est vide */
   /* tablature validée : écrite directement sur le fond, dans la couleur du texte */
-  #songText{margin:0; overflow-x:auto; color:var(--ink); tab-size:4; font:1rem/1.35 ui-monospace,SFMono-Regular,Menlo,monospace}
+  #songText{margin:0; overflow-x:auto; color:var(--ink); font-size:16px; line-height:1.35}
   .song-main{display:flex; flex-direction:column; min-height:0}
   /* repères sur la tablature : une marge à gauche avec l'heure (et la partie), le défilement les suit */
-  .sheet-head{display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; margin-bottom:8px; padding-left:7.5rem}   /* au même départ que le texte */
+  .sheet-head{display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; margin-bottom:8px; padding-left:calc(7.5rem + 8px)}   /* au même départ que le texte */
   .sheet-head .label{margin:0}
   .modes.track-actions.sync-start{margin-top:14px}
   .sync-start:has(#cueStart[hidden]){display:none}
@@ -273,20 +273,45 @@
   /* les liens discrets restent des liens, même parmi des pastilles */
   .modes.cue-actions button.reset,.modes.part-actions button.reset,.modes.form-actions button.reset{background:none; border:0; border-radius:0; min-width:0; padding:0; font-size:.75rem; font-weight:400; color:var(--muted)}
   .modes.cue-actions button.play{min-width:0; padding:4px 16px; font-size:.85rem}
-  .tab-line{display:flex; align-items:center; min-height:1.35em; border-radius:6px}
+  /* un bloc par passage reconnu : les ancres à gauche, le contenu à droite */
+  .blk{display:flex; align-items:flex-start; padding:2px 0; border-radius:8px}
+  .blk-body{flex:1; min-width:0}
+  .blk.t-section{margin-top:18px}
+  .blk.t-section:first-child{margin-top:0}
+  .blk.t-section h3{margin:0 0 2px; font-size:.78rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+  .blk.t-section.done h3{color:var(--accent)}
+  .blk.t-section p,.blk .aside{margin:2px 0; font-size:.82rem; font-style:italic; color:var(--muted); white-space:pre-wrap; overflow-wrap:anywhere}
+  /* riff : les cordes gardent leurs colonnes, dans un encadré */
+  .riff{display:inline-block; max-width:calc(100% - 8px); overflow-x:auto; vertical-align:bottom; margin:4px 0; padding:8px 12px; border-radius:10px; background:var(--chip); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; line-height:1.3}
+  .riff .row{display:block; width:max-content; white-space:pre}
+  .riff .row.chords{font-weight:700}
+  .times{display:inline-block; vertical-align:bottom; margin:0 0 6px 8px; padding:1px 9px; border-radius:999px; background:var(--chip); font-size:.78rem; font-weight:700; white-space:nowrap}
+  /* paroles : chaque accord au-dessus de sa syllabe, la phrase va à la ligne comme un texte */
+  .sing{margin:2px 0 6px; overflow-wrap:anywhere}
+  .seg{display:inline-flex; flex-direction:column; vertical-align:bottom; max-width:100%}
+  .seg b{display:none; min-height:1.25em; padding-right:.7em; font-size:.9em; font-weight:700; white-space:nowrap}
+  .sing.chorded .seg b{display:block}
+  .seg i{font-style:normal; white-space:pre-wrap}
+  .blk.t-chords .seg i{display:none}
+  .sing .times{margin:0 0 0 4px}
+  /* au fil de la musique : ce qui a été joué passe en orange */
+  .seg.read b,.seg.read i,.riff .row.read{color:var(--accent)}
+  .riff .row.reading{background:linear-gradient(90deg,var(--accent) var(--read),var(--ink) var(--read)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent}
+  .blk.playing .times{background:var(--accent); color:var(--accent-ink)}
+  .blk.playing .blk-body{box-shadow:-3px 0 0 var(--accent)}
+  .blk-body>*{margin-left:8px}
+  .blk.t-section h3,.blk.t-section p,.blk .aside{margin-left:8px}
+  #songText.cueing .tab-gutter{width:9rem}               /* l'ancre et sa croix tiennent entières */
+  .cue-pair{display:flex; align-items:center; gap:4px; min-width:0; max-width:100%}
+  .blk.t-riff .aside{margin-left:20px}
   /* l'étendue de la partie qu'on place, et la saisie en cours */
-  #songText.cued .tab-line.in-part{background:var(--chip); border-radius:0}
-  .tab-line.in-part .tab-gutter{align-self:stretch; box-shadow:inset -3px 0 var(--accent)}
+  #songText.cued .blk.in-part{background:var(--chip); border-radius:0}
+  #songText.cued .blk.in-part .riff{background:var(--bg)}
+  .blk.in-part .tab-gutter{align-self:stretch; box-shadow:inset -3px 0 var(--accent)}
   .cue.pending{background:var(--accent); color:var(--accent-ink); padding:0 9px}
-  #songText.cued .tab-line.now{background:var(--chip)}
-  #songText.cueing .tab-line{cursor:pointer}
-  #songText.cueing .tab-line:hover{background:var(--chip-hover)}
-  .tab-gutter{flex:none; width:7.5rem; display:flex; justify-content:flex-end; align-items:center; gap:4px; padding-right:12px; overflow:hidden}
-  .tab-code{white-space:pre}
-  /* au fil de la musique : ce qui a été joué passe en orange, colonne après colonne dans la portée en cours */
-  .tab-code.read{color:var(--accent)}
-  .tab-code.reading{background:linear-gradient(90deg,var(--accent) var(--read),var(--ink) var(--read)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent}
-  .tab-code.words{flex:1; min-width:0; white-space:pre-wrap; overflow-wrap:anywhere}
+  #songText.cueing .blk{cursor:pointer}
+  #songText.cueing .blk:hover{background:var(--chip-hover)}
+  .tab-gutter{flex:none; width:7.5rem; display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:flex-start; gap:4px; padding:2px 12px 0 0; overflow:hidden}
   .cue,.cue-remove{font:600 .72rem/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; border:0; border-radius:999px; background:var(--chip-hover); color:var(--ink); cursor:pointer}
   .cue{min-width:0; padding:0 9px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .cue.on{background:var(--ink); color:var(--bg)}
@@ -480,6 +505,8 @@
   }
   .song-form select:hover{background-color:var(--chip-hover)}
   .song-form .form-tab{grid-column:1/-1; margin-top:14px}
+  .song-form .form-format{grid-column:1/-1; margin:0}
+  .form-format b{color:var(--ink); font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   .song-form textarea{
     display:block; width:100%; margin-top:6px; padding:10px 12px; border:2px solid transparent; border-radius:12px; resize:vertical;
     font:.95rem/1.35 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:0; text-transform:none; white-space:pre; color:var(--ink); background:var(--chip);
@@ -693,7 +720,7 @@
           <div class="sheet-head">
             <p class="label">Tablature</p>
           </div>
-          <pre id="songText"></pre>
+          <div id="songText"></div>
         </div>
       </div>
       <div class="song-side" id="songSide">
@@ -845,6 +872,7 @@
       </div>
       <label class="form-tab">Infos complémentaires<textarea id="fInfo" rows="5" placeholder="Accordage, capo, tonalité, conseils de jeu…&#10;Tu peux aller à la ligne."></textarea></label>
       <label class="form-tab">Tablature<textarea id="fTab" rows="8" wrap="off" spellcheck="false" placeholder="Colle ou modifie la tablature ici : elle reste enregistrée dans ce navigateur."></textarea></label>
+      <p class="form-help form-format">Le site met en forme tout seul : un titre s’écrit <b>[Couplet]</b> ou <b>Refrain :</b> · les accords se posent sur la ligne au-dessus des paroles · un riff, ce sont les lignes <b>e|---|</b> qui se suivent · <b>x4</b> à côté indique une répétition.</p>
     </form>
     </section>
   </div>
@@ -2569,7 +2597,94 @@ function saveCues(id){
     if (cuesOf(id).length) localStorage.setItem(cuesKey(id), JSON.stringify(cuesOf(id))); else localStorage.removeItem(cuesKey(id));
   } catch(e){}
 }
-const tabLines = () => sheetOf(songId).text.replace(/\r/g, '').replace(/\n+$/, '').split('\n');
+/* ---------- mise en forme automatique d'une tablature collée ----------
+   Le texte gardé n'est jamais modifié : à l'affichage, il est découpé en blocs reconnus — titre de partie, riff (lignes
+   de cordes), paroles avec leurs accords, suite d'accords, remarque — et chaque bloc garde la trace de ses lignes. */
+const STRING_ROW = /^\s*(?:[A-Ga-g][#b]?\s*)?[|:\-].*-{2,}/;
+const CHORD_NAME = /^\(?[A-G][#b]?(?:maj|min|m|dim|aug|sus|add)?\d*(?:(?:sus|add|maj|b|#)\d+)?(?:\/[A-G][#b]?)?\)?$/;
+const CHORD_EXTRA = /^(?:\||-+|\.+|\/|%|N\.?C\.?|\(?[x×]\s?\d{1,2}\)?|\d{1,2}[x×])$/i;
+const SECTION = /^\s*(?:\[\s*([^\]]{1,60}?)\s*\]\s*:?\s*(.*)|\(?\s*((?:intro|verse|couplet|chorus|refrain|pre-?chorus|pr[ée]-?refrain|bridge|pont|solo|interlude|riff|outro|coda|fin|instrumental|hook|break)(?:\s*\d{1,2})?)\s*(?::\s*\)?|\)\s*:?|$)\s*(.*)|(#\s*\d{1,2})\s*\.?\s*)$/i;
+const REMARK = /\b(?:capo|fret|tuning|strum(?:ming)?|picking|accordage|case|corde)s?\b|^\s*\(.*\)\s*$/i;
+const REPEAT = /(?:^|\s)\(?\s*[x×]\s?(\d{1,2})\s*\)?(?=\s|$)|(?:^|\s)(\d{1,2})\s?[x×](?=\s|$)/i;
+function isChordLine(line){
+  const words = line.trim().split(/\s+/).filter(Boolean);
+  return words.some(w => CHORD_NAME.test(w)) && words.every(w => CHORD_NAME.test(w) || CHORD_EXTRA.test(w));
+}
+// « e|--0--| x8 » : la corde, puis ce qui est écrit à côté
+function splitRow(line){
+  const m = line.match(/^(.*\|)([^|]*)$/);
+  return m && m[2].trim() && !/-{2,}/.test(m[2]) ? { body:m[1], tail:m[2].trim() } : { body:line.trimEnd(), tail:'' };
+}
+// paroles découpées à l'aplomb de chaque accord, pour que l'accord reste au-dessus de sa syllabe
+function segmentsOf(chordLine, words){
+  const marks = [...chordLine.matchAll(/\S+/g)].map(m => ({ at:m.index, chord:m[0] }));
+  if (!marks.length) return [{ chord:'', text:words }];
+  const out = words.slice(0, marks[0].at).trim() ? [{ chord:'', text:words.slice(0, marks[0].at) }] : [];
+  marks.forEach((mark, k) => out.push({ chord:mark.chord, text:words.slice(mark.at, k + 1 < marks.length ? marks[k + 1].at : undefined) }));
+  return out;
+}
+const sectionTitle = title => { const t = title.trim(); return t === t.toUpperCase() && t.length > 2 ? t[0] + t.slice(1).toLowerCase() : t; };
+function parseTab(tab){
+  const lines = tab.replace(/\r/g, '').replace(/\t/g, '    ').replace(/\n+$/, '').split('\n'), blocks = [], early = [];
+  const add = (type, from, to, extra) => {
+    const covered = []; for (let k = from; k <= to; k++) covered.push(k);
+    blocks.push({ type, lines:covered.concat(early.splice(0)), ...extra });
+  };
+  for (let i = 0; i < lines.length; i++){
+    const line = lines[i], next = lines[i + 1] || '';
+    if (!line.trim()){ (blocks.length ? blocks[blocks.length - 1].lines : early).push(i); continue; }
+    const chordy = isChordLine(line), section = !chordy && !STRING_ROW.test(line) && line.match(SECTION);
+    if (section){
+      const note = (section[2] || section[4] || '').trim().replace(/^\((.*)\)$/, '$1');
+      add('section', i, i, { title:sectionTitle(section[1] || section[3] || section[5]), note });
+    } else if (STRING_ROW.test(line) || (chordy && STRING_ROW.test(next))){
+      const rows = [], tails = [];
+      let end = chordy ? i + 1 : i;
+      for (; end < lines.length && STRING_ROW.test(lines[end]); end++){
+        const { body, tail } = splitRow(lines[end]); rows.push(body); if (tail) tails.push(tail);
+      }
+      let chords = chordy ? line.trimEnd() : '', note = tails.join(' ');
+      const times = note.match(REPEAT) || chords.match(REPEAT);
+      if (times){ note = note.replace(REPEAT, ' ').trim(); chords = chords.replace(REPEAT, m => ' '.repeat(m.length)).trimEnd(); }
+      add('riff', i, end - 1, { chords, rows, repeat:times ? Number(times[1] || times[2]) : 0, note });
+      i = end - 1;
+    } else if (chordy){
+      if (next.trim() && !isChordLine(next) && !STRING_ROW.test(next) && !SECTION.test(next)){
+        add('lyric', i, i + 1, { segments:segmentsOf(line, next.trimEnd()) }); i++;
+      } else {
+        const times = line.match(REPEAT);
+        add('chords', i, i, { repeat:times ? Number(times[1] || times[2]) : 0,
+          segments:line.replace(REPEAT, ' ').trim().split(/\s+/).filter(Boolean).map(w => ({ chord:w, text:'' })) });
+      }
+    } else if (REMARK.test(line)) add('note', i, i, { text:line.trim() });
+    else add('lyric', i, i, { segments:[{ chord:'', text:line.trim() }] });
+  }
+  return { lines, blocks };
+}
+// les colonnes d'un riff qui se jouent : après la barre qui suit le nom de la corde
+function riffSpan(block){
+  const begin = Math.min(...block.rows.map(row => row.indexOf('|') + 1)), width = Math.max(...block.rows.map(row => row.length));
+  return { begin:Math.max(0, begin), width };
+}
+// le temps relatif que prend un bloc ; les titres et les remarques n'en prennent pas
+function blockWeight(block){
+  if (block.type === 'riff'){ const { begin, width } = riffSpan(block); return Math.max(1, width - begin) * Math.max(1, block.repeat); }
+  if (block.type === 'lyric') return block.segments.reduce((n, s) => n + Math.max(s.text.length, s.chord.length + 1), 0);
+  return block.type === 'chords' ? block.segments.length * 6 * Math.max(1, block.repeat) : 0;
+}
+function blockHtml(block){
+  if (block.type === 'section') return `<h3>${esc(block.title)}</h3>${block.note ? `<p>${esc(block.note)}</p>` : ''}`;
+  if (block.type === 'note') return `<p class="aside">${esc(block.text)}</p>`;
+  if (block.type === 'riff'){
+    return '<div class="riff">' + (block.chords ? `<span class="row chords">${esc(block.chords)}</span>` : '') +
+      block.rows.map(row => `<span class="row">${esc(row)}</span>`).join('') + '</div>' +
+      (block.repeat ? `<span class="times">× ${block.repeat}</span>` : '') + (block.note ? `<p class="aside">${esc(block.note)}</p>` : '');
+  }
+  return `<p class="sing${block.segments.some(s => s.chord) ? ' chorded' : ''}">` + block.segments.map(s =>
+    `<span class="seg"><b>${esc(s.chord)}</b><i>${esc(s.text) || ' '}</i></span>`).join('') +
+    (block.repeat ? `<span class="times">× ${block.repeat}</span>` : '') + '</p>';
+}
+const tabLines = () => parseTab(sheetOf(songId).text).lines;
 function lineOf(lines, cue){
   let best = -1;
   lines.forEach((line, i) => { if (line === cue.text && (best < 0 || Math.abs(i - cue.line) < Math.abs(best - cue.line))) best = i; });
@@ -2618,7 +2733,8 @@ function renderPartForm(lines){
     : `Ligne choisie : « ${(lines[part.line] || '').trim().slice(0, 28) || 'ligne vide'} » (clique ailleurs pour changer)`;
 }
 function renderTabView(){
-  const box = $('songText'), syncing = cueUI.active, editing = part.editing !== null, loaded = track.url !== null, lines = tabLines();
+  const box = $('songText'), syncing = cueUI.active, editing = part.editing !== null, loaded = track.url !== null;
+  const { lines, blocks } = parseTab(sheetOf(songId).text);
   let cues = placedCues();
   const lined = syncing || cues.length > 0;
   const now = loaded && !syncing ? activeCue(cues, $('trackAudio').currentTime || 0) : null;
@@ -2633,11 +2749,12 @@ function renderTabView(){
   const chosenCue = chosen ? cues.find(c => c.part === chosen.id) : null;
   if (syncing){
     $('cueHint').textContent = !chosen ? ''
-      : chosenCue ? `« ${chosen.name} » est placée. Clique une autre ligne de la tablature pour la déplacer.`
-      : `Clique dans la tablature la ligne où commence « ${chosen.name} ».`;
+      : chosenCue ? `« ${chosen.name} » est placée. Clique un autre passage de la tablature pour la déplacer.`
+      : `Clique dans la tablature le passage où commence « ${chosen.name} ».`;
     $('cueNote').textContent = cueUI.note;
     $('cueAnchor').hidden = !chosen;
   }
+  tabState = { cues, blocks };
   // la saisie en cours apparaît déjà sur sa ligne
   let pending = null;
   if (syncing && editing && part.line !== null){
@@ -2651,25 +2768,25 @@ function renderTabView(){
   const after = first === null ? [] : cues.filter(c => c.part && c.part !== own && c.line > first).map(c => c.line);
   const last = after.length ? Math.min(...after) : lines.length;
   box.className = lined ? `cued${syncing ? ' cueing' : ''}` : '';
-  tabState = { cues:placedCues(), lines };
   $('songSheet').classList.toggle('roomy', cues.length > 0 || syncing);
   const scrolled = box.scrollTop;
-  box.innerHTML = lines.map((line, i) => {
-    const chips = cues.filter(c => c.line === i).map(c =>
-      `<button type="button" class="cue${now && now.k === c.k ? ' on' : ''}" data-cue="${c.k}">${cueLabel(c)}</button>` +
-      (syncing ? `<button type="button" class="cue-remove" data-uncue="${c.k}" aria-label="Retirer cette ancre">×</button>` : '')).join('') +
-      (pending && pending.line === i ? `<span class="cue pending">${pending.label}</span>` : '');
-    const spot = `${now && now.line === i ? ' now' : ''}${first !== null && i >= first && i < last ? ' in-part' : ''}`;
-    return `<span class="tab-line${spot}" data-line="${i}"${syncing ? ' tabindex="0"' : ''}><span class="tab-gutter">${chips}</span>` +
-      `<span class="tab-code${wraps(line) ? ' words' : ''}">${esc(line)}</span></span>`;     // rien de collé n'est interprété
+  box.innerHTML = blocks.map(block => {
+    const from = block.lines[0], here = line => block.lines.includes(line);
+    const chips = cues.filter(c => here(c.line)).map(c =>
+      `<span class="cue-pair"><button type="button" class="cue${now && now.k === c.k ? ' on' : ''}" data-cue="${c.k}">${cueLabel(c)}</button>` +
+      (syncing ? `<button type="button" class="cue-remove" data-uncue="${c.k}" aria-label="Retirer cette ancre">×</button>` : '') + '</span>').join('') +
+      (pending && here(pending.line) ? `<span class="cue pending">${pending.label}</span>` : '');
+    const spot = `${now && here(now.line) ? ' now' : ''}${first !== null && from < last && block.lines.some(line => line >= first && line < last) ? ' in-part' : ''}`;
+    return `<div class="blk t-${block.type}${spot}" data-line="${from}" data-lines="${block.lines.join(' ')}"${syncing ? ' tabindex="0"' : ''}>` +
+      `<div class="tab-gutter">${chips}</div><div class="blk-body">${blockHtml(block)}</div></div>`;     // rien de collé n'est interprété
   }).join('');
   box.scrollTop = scrolled;
   fitTab(); fitSide();
   paintTab();
 }
-// une phrase très longue peut aller à la ligne ; les lignes de cordes (et les lignes ordinaires) restent entières
-const wraps = line => line.trimEnd().length > 90 && !/\|.*-|-{3,}/.test(line);
-const widestLine = tab => Math.max(40, ...tab.split('\n').filter(line => !wraps(line)).map(line => line.trimEnd().length));
+// la plus large ligne de riff d'un morceau (les paroles, elles, vont à la ligne)
+const widestLine = tab => Math.max(40, ...parseTab(tab).blocks.filter(b => b.type === 'riff')
+  .flatMap(b => [b.chords, ...b.rows].map(line => line.length)));
 let charRatio = 0;                                           // largeur d'un caractère de la tablature, en fraction de sa taille
 function measureChar(box){
   try {
@@ -2678,12 +2795,12 @@ function measureChar(box){
     return pen.measureText('0'.repeat(20)).width / 2000 || .62;
   } catch(e){ return .62; }
 }
-// une même taille de caractères pour toutes les tablatures : celle qui fait tenir la plus large, entre 11 et 16 px
+// une même taille de caractères pour toutes les tablatures : celle qui fait tenir le riff le plus large, entre 11 et 16 px
 function fitTab(){
   const box = $('songText');
   if (!box.clientWidth) return;
   charRatio = charRatio || measureChar(box);
-  const gutter = box.querySelector('.tab-gutter'), room = box.clientWidth - (gutter ? gutter.offsetWidth : 0) - 6;
+  const gutter = box.querySelector('.tab-gutter'), room = box.clientWidth - (gutter ? gutter.offsetWidth : 0) - 40;
   const chars = Math.max(...allSongs().map(s => widestLine(sheetOf(s.id).text)));
   box.style.fontSize = `${Math.min(16, Math.max(11, Math.floor(10 * room / (chars * charRatio)) / 10))}px`;
 }
@@ -2748,7 +2865,7 @@ function playCue(k){
 // place la tablature sur une ancre, une seule fois : sa ligne en haut de la zone qui défile (la page, sur petit écran)
 function showAnchor(cue){
   if (!cue || view !== 'songs' || draft || !sheetOf(songId).shown) return;
-  const box = $('songText'), row = box.querySelector(`[data-line="${cue.line}"]`);
+  const box = $('songText'), row = box.querySelector(`[data-lines~="${cue.line}"]`);
   if (!row) return;
   if (box.scrollHeight > box.clientHeight + 1)
     box.scrollTo({ top:Math.max(0, box.scrollTop + row.getBoundingClientRect().top - box.getBoundingClientRect().top - 4), behavior:'smooth' });
@@ -2762,12 +2879,11 @@ function markCue(){
   renderTabView(); showAnchor(now);
 }
 /* ---------- la tablature se colore à mesure que le morceau avance ----------
-   La tablature ne dit pas le rythme : entre deux ancres, la couleur avance à vitesse régulière, de gauche à droite,
-   morceau après morceau (les cordes d'une même portée ensemble). Plus il y a d'ancres, plus c'est juste. */
-const STRINGS = /\|.*-|-{3,}/;
-const CHORD_LINE = /^\s*(?:(?:[A-G][#b]?(?:maj|min|m|dim|aug|sus|add)?\d*(?:(?:sus|add|b)\d+)?(?:\/[A-G][#b]?)?|\||x\d+|N\.?C\.?)(?:\s+|$))+$/;
-// où en est la lecture : pour chaque ligne déjà atteinte, le nombre de caractères joués (Infinity : toute la ligne)
-function readingAt(cues, time, lines, parts, length){
+   La tablature ne dit pas le rythme : entre deux ancres, la couleur avance à vitesse régulière, bloc après bloc.
+   Un riff se colore colonne après colonne (autant de fois qu'il est répété), des paroles accord après accord.
+   Plus il y a d'ancres, plus c'est juste. */
+// où en est la lecture : pour chaque bloc atteint, la part déjà jouée (1 : tout le bloc)
+function readingAt(cues, time, blocks, parts, length){
   const from = activeCue(cues, time);
   if (!from) return null;
   const next = cues[cues.indexOf(from) + 1], inside = from.part ? parts.find(p => p.id === from.part)
@@ -2775,54 +2891,55 @@ function readingAt(cues, time, lines, parts, length){
   let until = Math.min(next ? next.time : Infinity, inside ? inside.end : Infinity);
   if (!Number.isFinite(until)) until = length;
   const done = Number.isFinite(until) && until > from.time ? Math.min(1, Math.max(0, (time - from.time) / (until - from.time))) : 0;
-  const below = cues.filter(c => c.line > from.line).map(c => c.line), last = below.length ? Math.min(...below) : lines.length;
-  // ce passage, découpé en morceaux joués l'un après l'autre : une portée (des lignes de cordes qui se suivent),
-  // une ligne d'accords avec ce qui est écrit dessous, ou une ligne seule ; les titres et les vides ne prennent pas de temps
-  const units = [];
-  for (let i = from.line; i < last; i++){
-    if (!lines[i].trim() || HEADING.test(lines[i])) continue;
-    const unit = { first:i, last:i, begin:0, end:0 }, under = i + 1 < last ? lines[i + 1] : '';
-    const chords = CHORD_LINE.test(lines[i]);
-    if (chords && STRINGS.test(under)) unit.last = i + 1;                     // accords posés au-dessus d'une portée
-    else if (chords && under.trim() && !CHORD_LINE.test(under) && !HEADING.test(under)) unit.last = i + 1;
-    if (STRINGS.test(lines[unit.last])){
-      while (unit.last + 1 < last && STRINGS.test(lines[unit.last + 1])) unit.last++;
-      unit.begin = Math.min(...lines.slice(unit.first, unit.last + 1).filter(l => STRINGS.test(l)).map(l => l.indexOf('|') + 1));
-    }
-    for (let k = unit.first; k <= unit.last; k++) unit.end = Math.max(unit.end, lines[k].trimEnd().length);
-    units.push(unit); i = unit.last;
-  }
+  const at = line => blocks.findIndex(block => block.lines.includes(line));
+  const first = Math.max(0, at(from.line)), below = cues.map(c => at(c.line)).filter(n => n > first);
+  const last = below.length ? Math.min(...below) : blocks.length;
   const read = new Map();
-  for (let i = 0; i < from.line; i++) read.set(i, Infinity);
-  let left = done * units.reduce((total, u) => total + u.end - u.begin, 0), reached = from.line;
-  for (const unit of units){
-    const width = unit.end - unit.begin;
-    for (; reached < unit.first; reached++) read.set(reached, Infinity);        // titres et phrases entre deux portées
-    const columns = left >= width ? Infinity : unit.begin + left;
-    for (let i = unit.first; i <= unit.last; i++) read.set(i, columns);
-    reached = unit.last + 1;
-    if (columns !== Infinity) return read;
-    left -= width;
+  for (let n = 0; n < first; n++) read.set(n, 1);
+  let left = done * blocks.slice(first, last).reduce((total, block) => total + blockWeight(block), 0);
+  for (let n = first; n < last; n++){
+    const weight = blockWeight(blocks[n]);
+    if (left >= weight - 1e-9){ read.set(n, 1); left -= weight; continue; }
+    read.set(n, left / weight);
+    break;
   }
-  if (done >= 1) for (; reached < last; reached++) read.set(reached, Infinity);
   return read;
 }
-let tabState = { cues:[], lines:[] };                        // ancres et lignes affichées, relues à chaque dessin
+let tabState = { cues:[], blocks:[] };                       // ancres et blocs affichés, relus à chaque dessin
+function paintBlock(element, block, share){
+  const whole = share !== undefined && share >= 1, playing = share !== undefined && share < 1;
+  const mark = whole ? 'all' : playing ? share.toFixed(3) : '';
+  if (element.dataset.read === mark) return;
+  element.dataset.read = mark;
+  element.classList.toggle('done', whole);
+  element.classList.toggle('playing', playing);
+  // un passage répété repart à chaque fois, avec un compteur
+  const times = Math.max(1, block.repeat || 0), turn = playing ? Math.min(times - 1, Math.floor(share * times)) : 0;
+  const within = playing ? share * times - turn : 0, badge = block.repeat && element.querySelector('.times');
+  if (badge) badge.textContent = playing ? `${turn + 1} / ${times}` : `× ${times}`;
+  if (block.type === 'riff'){
+    const { begin, width } = riffSpan(block), columns = begin + within * (width - begin);
+    element.querySelectorAll('.row').forEach(row => {
+      row.classList.toggle('read', whole);
+      row.classList.toggle('reading', playing);
+      if (playing) row.style.setProperty('--read', `${columns.toFixed(1)}ch`);
+    });
+  } else {
+    const weights = (block.segments || []).map(s => Math.max(s.text.length, block.type === 'chords' ? 6 : s.chord.length + 1));
+    const reached = within * weights.reduce((a, b) => a + b, 0);
+    let before = 0;
+    element.querySelectorAll('.seg').forEach((segment, k) => {
+      segment.classList.toggle('read', whole || (playing && before < reached));
+      before += weights[k];
+    });
+  }
+}
 function paintTab(){
   const box = $('songText'), audio = $('trackAudio');
   if (!box.querySelectorAll) return;
   const live = track.url !== null && !cueUI.active && part.editing === null && tabState.cues.length > 0;
-  const read = live ? readingAt(tabState.cues, audio.currentTime || 0, tabState.lines, partsOf(songId), audio.duration) : null;
-  box.querySelectorAll('.tab-code').forEach((code, i) => {
-    const columns = read ? read.get(i) : undefined;
-    const whole = columns !== undefined && (columns === Infinity || columns >= tabState.lines[i].trimEnd().length || wraps(tabState.lines[i]));
-    const partly = !whole && columns !== undefined && columns > 0, mark = whole ? 'all' : partly ? columns.toFixed(1) : '';
-    if (code.dataset.read === mark) return;
-    code.dataset.read = mark;
-    code.classList.toggle('read', whole);
-    code.classList.toggle('reading', partly);
-    if (partly) code.style.setProperty('--read', `${mark}ch`);
-  });
+  const read = live ? readingAt(tabState.cues, audio.currentTime || 0, tabState.blocks, partsOf(songId), audio.duration) : null;
+  box.querySelectorAll('.blk').forEach((element, n) => paintBlock(element, tabState.blocks[n], read ? read.get(n) : undefined));
 }
 let paintFrame = null;
 function paintLoop(){
