@@ -296,6 +296,44 @@
   .sing .times{margin:0 0 0 4px}
   .riff-time{display:inline-block; vertical-align:bottom; margin:0 0 6px 8px; font:inherit; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:.78rem; font-weight:600; padding:2px 11px; border:2px solid var(--chip-hover); border-radius:999px; background:var(--bg); color:var(--ink); cursor:pointer}
   .riff-time:hover{background:var(--chip-hover)}
+  /* notes au rythme tapé : jouées en orange, celle qui sonne sur fond orange, la prochaine à taper entourée */
+  .riff .n{border-radius:3px}
+  .riff .row .n.played{color:var(--accent)}
+  .riff .row .n.hit{background:var(--accent); color:var(--accent-ink); box-shadow:0 0 0 2px var(--accent)}
+  .riff .row .n.next{box-shadow:0 0 0 2px var(--accent); color:var(--accent)}
+  .rhythm{display:flex; flex-direction:column; gap:9px; margin-top:12px; font-size:.78rem; color:var(--muted)}
+  .rhythm p{margin:0}
+  .rhythm p:empty{display:none}
+  .rhythm .part-title{font-size:.85rem; font-weight:700; color:var(--ink)}
+  #rSetup{display:flex; flex-direction:column; gap:8px}
+  .rhythm label{display:flex; flex-direction:column; gap:3px}
+  .rhythm input{width:100%; min-width:0; font:inherit; font-size:.9rem; padding:5px 11px; border:0; border-radius:999px; background:var(--chip); color:var(--ink)}
+  .r-speed{display:flex; flex-wrap:wrap; align-items:center; gap:6px}
+  .r-speed button{font:inherit; font-weight:600; padding:3px 11px; border:2px solid transparent; border-radius:999px; background:var(--chip); color:var(--ink); cursor:pointer}
+  .r-speed button[aria-pressed="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+  .r-speed output{min-width:52px; text-align:center; color:var(--ink)}
+  .r-tap{font:inherit; font-size:1.1rem; font-weight:700; padding:16px; border:2px solid var(--accent); border-radius:14px; background:var(--root-bg); color:var(--root-ink); cursor:pointer; touch-action:manipulation}
+  .r-tap span{font-weight:400; font-size:.85rem}
+  .r-tap:active{background:var(--accent); color:var(--accent-ink)}
+  .rhythm .r-count{font-size:.9rem; color:var(--ink)}
+  .r-links{display:flex; flex-wrap:wrap; gap:6px 16px}
+  .r-plan{display:flex; flex-direction:column; gap:8px}
+  .rhythm label.r-like{flex-direction:row; align-items:center; gap:8px; white-space:nowrap}
+  .r-like select{flex:1; min-width:0}
+  .riff-time.sing-time{flex:none; align-self:flex-start; margin:0 0 4px 8px}
+  .seg.next{border-radius:4px; box-shadow:0 0 0 2px var(--accent)}
+  .rhythm select{width:100%; font:inherit; font-size:.85rem; font-weight:600; height:34px; padding:0 28px 0 12px; border:0; border-radius:999px; cursor:pointer; color:var(--ink); -webkit-appearance:none; appearance:none; background-color:var(--chip);
+    background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%); background-position:right 15px center,right 10px center; background-size:5px 5px; background-repeat:no-repeat}
+  /* riff qui tourne pendant que les paroles avancent : épinglé en haut de la tablature */
+  #songText .blk.pinned{position:sticky; top:0; z-index:3; background:var(--bg); border-radius:0; box-shadow:0 8px 10px -8px rgba(0,0,0,.55)}
+  .song-side.tight .rhythm{gap:5px; margin-top:6px}
+  .song-side.tight .r-tap{padding:8px}
+  .song-side.tight .rhythm{gap:3px; margin-top:3px; font-size:.74rem; line-height:1.3}
+  .song-side.tight #rSetup,.song-side.tight .r-plan{gap:3px}
+  .song-side.tight #rSetup label{flex-direction:row; align-items:center; gap:8px; white-space:nowrap}
+  .song-side.tight .rhythm input{padding-top:1px; padding-bottom:1px}
+  .song-side.tight .r-speed button{padding-top:0; padding-bottom:0}
+  .song-side.tight .rhythm select{height:26px}
   /* au fil de la musique : ce qui a été joué passe en orange */
   .seg.read b,.seg.read i,.riff .row.read{color:var(--accent)}
   .riff .row.reading{background:linear-gradient(90deg,var(--accent) var(--read),var(--ink) var(--read)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent}
@@ -769,6 +807,39 @@
                 <button type="button" class="reset" id="pDelete">Supprimer</button>
               </div>
             </form>
+            <div class="rhythm" id="rhythmPanel" hidden>
+              <p class="part-title" id="rTitle">Rythme du riff</p>
+              <p id="rHelp"></p>
+              <label class="r-like" id="rLikeBox" hidden>Copier le rythme de<select id="rLike"></select></label>
+              <div id="rSetup">
+                <div class="part-time"><label>Écouter à partir de<input type="text" id="rFrom" inputmode="decimal" autocomplete="off"></label><button type="button" id="rHere" aria-label="Reprendre la position actuelle">Ici</button></div>
+                <div class="r-speed" id="rSpeed" role="group" aria-label="Vitesse">Vitesse
+                  <button type="button" data-speed="0.5" aria-pressed="false">50 %</button><button type="button" data-speed="0.75" aria-pressed="false">75 %</button><button type="button" data-speed="1" aria-pressed="true">100 %</button>
+                </div>
+              </div>
+              <div class="r-plan" id="rPlan">
+                <div class="r-speed">Joué <button type="button" data-times="-1" aria-label="Une fois de moins">−</button><output id="rTimes">× 1</output><button type="button" data-times="1" aria-label="Une fois de plus">+</button></div>
+                <label id="rJoinBox">Paroles et accords qui suivent<select id="rJoin"></select></label>
+                <p id="rOwn" hidden>Les paroles qui suivent ont été tapées : elles gardent leurs propres temps.</p>
+              </div>
+              <button type="button" class="r-tap" id="rTap" hidden>Taper <span>(Espace)</span></button>
+              <p class="r-count" id="rCount" role="status"></p>
+              <div class="r-speed" id="rAdjust" hidden title="Tout s’allume en retard ? « Plus tôt ». En avance ? « Plus tard ».">Tout décaler
+                <button type="button" data-shift="-20">Plus tôt</button><output id="rOffset">0 ms</output><button type="button" data-shift="20">Plus tard</button>
+              </div>
+              <p id="rNote" role="alert"></p>
+              <div class="modes track-actions part-actions">
+                <button type="button" class="play" id="rGo">▶ Lancer</button>
+                <button type="button" class="ghost" id="rOk" hidden>Valider</button>
+                <button type="button" class="ghost" id="rCancel">Annuler</button>
+              </div>
+              <div class="r-links">
+                <button type="button" class="reset" id="rUndo" hidden>Effacer la dernière frappe</button>
+                <button type="button" class="reset" id="rAgain" hidden>Retaper</button>
+                <button type="button" class="reset" id="rStarts" hidden>Retaper seulement les départs</button>
+                <button type="button" class="reset" id="rRemove" hidden>Supprimer ce rythme</button>
+              </div>
+            </div>
             <div class="modes track-actions sync-start"><button type="button" class="ghost" id="cueStart" hidden>Synchroniser avec le morceau</button></div>
             <div class="cue-bar" id="cueBar" hidden>
               <p id="cueHint"></p>
@@ -2425,7 +2496,8 @@ function renderMarks(){
 function renderParts(){
   const list = partsOf(songId), editing = part.editing !== null, syncing = cueUI.active;
   $('partList').hidden = editing;
-  $('partForm').hidden = !editing;
+  $('partForm').hidden = !editing || part.editing === 'rhythm';
+  $('rhythmPanel').hidden = part.editing !== 'rhythm';
   const placed = syncing ? cuesOf(songId).map(c => c.part) : [];
   const pills = list.map(p => `<span class="part-item"><button type="button" data-part="${p.id}" aria-pressed="${p.id === (syncing ? cueUI.source : part.selected)}" ` +
     `title="${stamp(p.start)} – ${stamp(p.end)}">${esc(p.name)}${placed.includes(p.id) ? ' ✓' : ''}</button>` +
@@ -2439,7 +2511,7 @@ function renderParts(){
 }
 // autre morceau ou autre fichier : on revient à « Tout »
 function resetParts(){
-  clearTimeout(part.watch); stopPreview();
+  clearTimeout(part.watch); stopPreview(); endRhythm();
   Object.assign(part, { selected:null, editing:null, line:null, loop:false, replayAt:0 });
   cueUI.active = false;
   renderParts(); renderTabView();
@@ -2533,7 +2605,7 @@ function saveAnchor(){
   if (time === null) return refusePart('Moment : écris un temps comme 1:05 ou 1:05,5.');
   if (time <= chosen.start + .05 || time >= chosen.end) return refusePart(`Choisis un moment entre ${stamp(chosen.start)} et ${stamp(chosen.end)}.`);
   if (part.line === null) return refusePart('Clique dans la tablature la ligne à afficher à ce moment.');
-  setCue({ line:part.line, time:Math.round(time * 10) / 10, part:'', within:chosen.id }, c => !c.part && Math.abs(c.time - time) <= .5);
+  setCue({ line:part.line, time:Math.round(time * 10) / 10, part:'', within:chosen.id }, c => !c.part && !c.marks && Math.abs(c.time - time) <= .5);
   closePart();
 }
 function deletePart(){
@@ -2547,7 +2619,7 @@ function deletePart(){
 // aperçu : quelques secondes au début (ou à la fin) de la saisie, pour ajuster avant de valider
 function stopPreview(){ clearTimeout(part.previewTimer); part.preview = null; }
 // quitter ou changer la saisie coupe aussi le son d'un aperçu en cours
-function endPreview(){ if (part.preview) pauseTrack(); stopPreview(); }
+function endPreview(){ if (part.preview) pauseTrack(); stopPreview(); endRhythm(); }
 function watchPreview(){
   clearTimeout(part.previewTimer);
   const audio = $('trackAudio');
@@ -2608,6 +2680,17 @@ const follow = { cue:-1 };                                    // l'ancre en cour
 function tidyCues(list){
   return (Array.isArray(list) ? list : []).map(c => ({ line:c ? Number(c.line) : NaN, text:text(c && c.text).slice(0, 300),
       time:c ? Number(c.time) || 0 : 0, until:c ? Number(c.until) || 0 : 0,      // until : fin d'un riff dont la durée est indiquée
+      ...(c && Array.isArray(c.beats) && c.beats.length && c.beats.length <= 400 && c.beats.every(b => Number.isFinite(b) && b >= 0) && Number(c.period) > 0
+        ? { beats:c.beats.slice(), period:Number(c.period),                            // rythme tapé
+            // times : combien de fois le riff est joué ; join : à partir de laquelle ce qui suit démarre en même temps
+            ...(Number.isInteger(c.times) && c.times >= 1 && c.times <= 99 ? { times:c.times } : {}),
+            ...(Number.isInteger(c.join) && c.join >= 0 && c.join < (c.times || 1) ? { join:c.join } : {}),
+            // starts : le départ de chaque fois, depuis time
+            ...(Array.isArray(c.starts) && c.starts.length === c.times && c.starts[0] === 0 && c.starts.every((v, i) => Number.isFinite(v) && (!i || v > c.starts[i - 1]))
+              ? { starts:c.starts.slice() } : {}) } : {}),
+      // une ligne de paroles tapée : les instants de ses passages (depuis time) et sa durée
+      ...(c && Array.isArray(c.marks) && c.marks.length && c.marks.length <= 200 && c.marks.every((m, i) => Number.isFinite(m) && m >= 0 && (!i || m >= c.marks[i - 1]))
+        && Number(c.span) >= c.marks[c.marks.length - 1] ? { marks:c.marks.slice(), span:Number(c.span), until:0 } : {}),
       part:text(c && c.part).replace(/[^\w-]/g, ''), within:text(c && c.within).replace(/[^\w-]/g, '') }))
     .filter(c => Number.isInteger(c.line) && c.line >= 0 && c.time >= 0);
 }
@@ -2688,19 +2771,46 @@ function riffSpan(block){
   const begin = Math.min(...block.rows.map(row => row.indexOf('|') + 1)), width = Math.max(...block.rows.map(row => row.length));
   return { begin:Math.max(0, begin), width };
 }
+// les notes d'un riff, dans l'ordre où on les joue : ce qui est aligné sur une même colonne se joue ensemble
+function riffNotes(block){
+  const tokens = [];
+  block.rows.forEach((row, r) => {
+    const begin = Math.max(0, row.indexOf('|') + 1);
+    for (const m of row.slice(begin).matchAll(/x\d+|\d+|x/g)){
+      if (m[0].length > 1 && m[0][0] === 'x') continue;                   // « x8 » écrit entre les cordes : une indication
+      tokens.push({ row:r, from:begin + m.index, to:begin + m.index + m[0].length });
+    }
+  });
+  const notes = [];
+  tokens.sort((a, b) => a.from - b.from).forEach(token => {
+    const last = notes[notes.length - 1];
+    if (last && token.from < last.to){ last.tokens.push(token); last.to = Math.max(last.to, token.to); }
+    else notes.push({ from:token.from, to:token.to, tokens:[token] });
+  });
+  return notes;
+}
 // le temps relatif que prend un bloc ; les titres et les remarques n'en prennent pas
 function blockWeight(block){
   if (block.type === 'riff'){ const { begin, width } = riffSpan(block); return Math.max(1, width - begin) * Math.max(1, block.repeat); }
   if (block.type === 'lyric') return block.segments.reduce((n, s) => n + Math.max(s.text.length, s.chord.length + 1), 0);
   return block.type === 'chords' ? block.segments.length * 6 * Math.max(1, block.repeat) : 0;
 }
-function blockHtml(block){
+function blockHtml(block, repeat = block.repeat){
   if (block.type === 'section') return `<h3>${esc(block.title)}</h3>${block.note ? `<p>${esc(block.note)}</p>` : ''}`;
   if (block.type === 'note') return `<p class="aside">${esc(block.text)}</p>`;
   if (block.type === 'riff'){
+    // chaque note a sa case, pour pouvoir l'allumer au moment où elle sonne
+    const notes = riffNotes(block);
+    const rowHtml = (row, r) => {
+      let out = '', at = 0;
+      notes.forEach((note, k) => note.tokens.filter(t => t.row === r).forEach(t => {
+        out += `${esc(row.slice(at, t.from))}<span class="n" data-n="${k}">${esc(row.slice(t.from, t.to))}</span>`; at = t.to;
+      }));
+      return out + esc(row.slice(at));
+    };
     return '<div class="riff">' + (block.chords ? `<span class="row chords">${esc(block.chords)}</span>` : '') +
-      block.rows.map(row => `<span class="row">${esc(row)}</span>`).join('') + '</div>' +
-      (block.repeat ? `<span class="times">× ${block.repeat}</span>` : '') + (block.note ? `<p class="aside">${esc(block.note)}</p>` : '');
+      block.rows.map((row, r) => `<span class="row">${rowHtml(row, r)}</span>`).join('') + '</div>' +
+      (repeat > 1 || block.repeat ? `<span class="times">× ${repeat}</span>` : '') + (block.note ? `<p class="aside">${esc(block.note)}</p>` : '');
   }
   return `<p class="sing${block.segments.some(s => s.chord) ? ' chorded' : ''}">` + block.segments.map(s =>
     `<span class="seg"><b>${esc(s.chord)}</b><i>${esc(s.text) || ' '}</i></span>`).join('') +
@@ -2717,8 +2827,9 @@ function placedCues(){
   const lines = tabLines(), parts = partsOf(songId);
   return cuesOf(songId).map((cue, k) => {
     const linked = cue.part ? parts.find(p => p.id === cue.part) : null;
-    return cue.part && !linked ? null
-      : { k, line:lineOf(lines, cue), time:linked ? linked.start : cue.time, until:linked ? 0 : cue.until, name:linked ? linked.name : '', part:cue.part };
+    return cue.marks || (cue.part && !linked) ? null
+      : { k, line:lineOf(lines, cue), time:linked ? linked.start : cue.time, until:linked ? 0 : cue.until, name:linked ? linked.name : '', part:cue.part,
+          ...(cue.beats ? { beats:cue.beats, period:cue.period, times:cue.times, join:cue.join, starts:cue.starts } : {}) };
   }).filter(Boolean).sort((a, b) => a.time - b.time || (a.until ? 1 : 0) - (b.until ? 1 : 0) || a.line - b.line);
 }
 const activeCue = (cues, time) => cues.filter(c => c.time <= time + .05).pop() || null;
@@ -2727,7 +2838,7 @@ const anchorOfPart = (cues, p) => cues.find(c => c.part === p.id) || cues.find(c
 const partAt = time => partsOf(songId).find(p => time >= p.start - .05 && time < p.end - .05);
 // « 0:14 · Couplet » pour le début d'une partie, « ↳ 0:25 » pour une ancre en cours de partie
 const cueLabel = c => c.name ? `${clock(Math.floor(c.time))} · ${esc(c.name)}`
-  : c.until ? `${clock(Math.floor(c.time))} → ${clock(Math.floor(c.until))}` : `${partAt(c.time) ? '↳ ' : ''}${clock(Math.floor(c.time))}`;
+  : c.until ? `${c.beats ? '♪ ' : ''}${clock(Math.floor(c.time))} → ${clock(Math.floor(c.until))}` : `${partAt(c.time) ? '↳ ' : ''}${clock(Math.floor(c.time))}`;
 // le nom d'une partie, lu dans la tablature : « [Couplet] », « Refrain : »… sur la ligne cliquée ou juste au-dessus
 const HEADING = /^\s*(?:\[\s*([^\]]{1,40}?)\s*\]|((?:intro|verse|couplet|chorus|refrain|pre-?chorus|pr[ée]-?refrain|bridge|pont|solo|interlude|riff|outro|coda|fin)\b[^|:\[\]]{0,20}?)\s*:?)\s*$/i;
 function headingAt(lines, line){
@@ -2756,16 +2867,22 @@ function renderPartForm(lines){
     : part.line === null ? (anchor ? 'Clique dans la tablature la ligne à afficher à ce moment.' : 'Clique dans la tablature la ligne où la partie commence.')
     : `Ligne choisie : « ${(lines[part.line] || '').trim().slice(0, 28) || 'ligne vide'} » (clique ailleurs pour changer)`;
 }
+// pendant la synchronisation : taper le rythme d'un riff, ou à défaut indiquer seulement sa durée
+const riffButtons = (line, timed) => `<button type="button" class="riff-time" data-rhythm="${line}">${timed ? 'Modifier le rythme' : 'Enregistrer le rythme'}</button>` +
+  (timed ? '' : `<button type="button" class="riff-time" data-riff="${line}">Durée du riff</button>`);
+// combien de fois un riff est joué : ce qui a été réglé avec son rythme, sinon le « x8 » du texte
+const timesOf = (cues, block) => (block.type === 'riff' && (cues.find(c => c.beats && block.lines.includes(c.line)) || {}).times) || block.repeat;
 function renderTabView(){
   const box = $('songText'), syncing = cueUI.active, editing = part.editing !== null, loaded = track.url !== null;
   const { lines, blocks } = parseTab(sheetOf(songId).text);
   let cues = placedCues();
-  const lined = syncing || cues.length > 0;
+  const sung = sungLines();
+  const lined = syncing || cues.length > 0 || sung.length > 0;
   const now = loaded && !syncing ? activeCue(cues, $('trackAudio').currentTime || 0) : null;
   follow.cue = now ? now.k : -1;
   const written = sheetOf(songId).shown && !!sheetOf(songId).text.trim();
   $('cueStart').hidden = syncing || editing || !loaded || !written;
-  $('cueStart').textContent = cues.length ? 'Modifier la synchronisation' : 'Synchroniser avec le morceau';
+  $('cueStart').textContent = cues.length || sung.length ? 'Modifier la synchronisation' : 'Synchroniser avec le morceau';
   $('cueBar').hidden = !syncing || editing;
   $('songSide').classList.toggle('working', syncing || editing);   // le reste de la colonne s'efface le temps de saisir
   renderPartForm(lines);
@@ -2778,10 +2895,11 @@ function renderTabView(){
     $('cueNote').textContent = cueUI.note;
     $('cueAnchor').hidden = !chosen;
   }
-  tabState = { cues, blocks };
+  tabState = { cues, blocks, sung };
+  const timed = blocks.map(block => isSung(block) ? sung.find(l => block.lines.includes(l.line)) : undefined);
   // la saisie en cours apparaît déjà sur sa ligne
   let pending = null;
-  if (syncing && editing && part.line !== null){
+  if (syncing && editing && part.line !== null && part.editing !== 'rhythm'){
     const start = parseStamp($('pStart').value), at = start === null ? '–' : clock(Math.floor(start));
     const end = parseStamp($('pEnd').value);
     pending = { line:part.line, label:part.editing === 'anchor' ? `↳ ${at}` : part.editing === 'riff' ? `${at} → ${end === null ? '…' : clock(Math.floor(end))}`
@@ -2789,23 +2907,29 @@ function renderTabView(){
     if (part.editing !== 'anchor') cues = cues.filter(c => part.editing === 'riff' ? !(c.until && c.line === part.line) : c.part !== part.editing);
   }
   // l'étendue de la partie qu'on place : de sa ligne jusqu'à la partie suivante dans la tablature, sinon jusqu'au bout
-  const first = !syncing || part.editing === 'riff' ? null : editing && part.editing !== 'anchor' ? part.line : chosenCue ? chosenCue.line : null;
+  const first = !syncing || part.editing === 'riff' || part.editing === 'rhythm' ? null : editing && part.editing !== 'anchor' ? part.line : chosenCue ? chosenCue.line : null;
   const own = editing && part.editing !== 'anchor' ? part.editing : cueUI.source;
   const after = first === null ? [] : cues.filter(c => c.part && c.part !== own && c.line > first).map(c => c.line);
   const last = after.length ? Math.min(...after) : lines.length;
   box.className = lined ? `cued${syncing ? ' cueing' : ''}` : '';
   $('songSheet').classList.toggle('roomy', cues.length > 0 || syncing);
   const scrolled = box.scrollTop;
-  box.innerHTML = blocks.map(block => {
+  box.innerHTML = blocks.map((block, n) => {
     const from = block.lines[0], here = line => block.lines.includes(line);
     const chips = cues.filter(c => here(c.line)).map(c =>
       `<span class="cue-pair"><button type="button" class="cue${now && now.k === c.k ? ' on' : ''}" data-cue="${c.k}">${cueLabel(c)}</button>` +
       (syncing ? `<button type="button" class="cue-remove" data-uncue="${c.k}" aria-label="Retirer cette ancre">×</button>` : '') + '</span>').join('') +
-      (pending && here(pending.line) ? `<span class="cue pending">${pending.label}</span>` : '');
+      (pending && here(pending.line) ? `<span class="cue pending">${pending.label}</span>` : '') +
+      (syncing && timed[n] && !timed[n - 1] ? `<span class="cue-pair"><span class="cue">♪ ${clock(Math.floor(timed[n].time))}</span>` +
+        `<button type="button" class="cue-remove" data-unsing="${n}" aria-label="Retirer le rythme de ces paroles">×</button></span>` : '');
+    // un bouton au début de chaque couplet, et là où la saisie des paroles s'est arrêtée
+    const stanza = isSung(block) && (!isSung(blocks[n - 1]) || blocks[n - 1].lines.some(line => !lines[line].trim()));
+    const sing = syncing && isSung(block) && (stanza || !timed[n] !== !timed[n - 1]);
     const spot = `${now && here(now.line) ? ' now' : ''}${first !== null && from < last && block.lines.some(line => line >= first && line < last) ? ' in-part' : ''}`;
     return `<div class="blk t-${block.type}${spot}" data-line="${from}" data-lines="${block.lines.join(' ')}"${syncing ? ' tabindex="0"' : ''}>` +
-      `<div class="tab-gutter">${chips}</div><div class="blk-body">${blockHtml(block)}` +       // rien de collé n'est interprété
-      (syncing && block.type === 'riff' ? `<button type="button" class="riff-time" data-riff="${from}">Durée du riff</button>` : '') + '</div></div>';
+      `<div class="tab-gutter">${chips}</div><div class="blk-body">${blockHtml(block, timesOf(cues, block))}` +   // rien de collé n'est interprété
+      (syncing && block.type === 'riff' ? riffButtons(from, cues.find(c => c.beats && here(c.line))) : '') + '</div>' +
+      (sing ? `<button type="button" class="riff-time sing-time" data-sing="${from}">${timed[n] ? 'Modifier' : 'Taper'} ${block.type === 'chords' ? 'les accords' : 'les paroles'}</button>` : '') + '</div>';
   }).join('');
   box.scrollTop = scrolled;
   fitTab(); fitSide();
@@ -2868,7 +2992,7 @@ function tapLine(line){
   if (!(line >= 0 && line < lines.length)) return;
   // sans partie choisie, le clic en crée une à cet endroit
   if (part.editing === null && !partsOf(songId).some(p => p.id === cueUI.source)) openPart();
-  if (part.editing === 'riff') return;                        // la saisie porte sur le riff choisi
+  if (part.editing === 'riff' || part.editing === 'rhythm') return;     // la saisie porte sur le riff choisi
   if (part.editing !== null){
     part.line = line; refusePart('');
     if (part.editing === 'new' && $('pName').value === part.autoName){       // nom pas encore saisi : lu dans la tablature
@@ -2895,8 +3019,9 @@ function showAnchor(cue){
   if (!cue || view !== 'songs' || draft || !sheetOf(songId).shown) return;
   const box = $('songText'), row = box.querySelector(`[data-lines~="${cue.line}"]`);
   if (!row) return;
+  const pinned = box.querySelector('.blk.pinned'), cover = (pinned && pinned !== row && pinned.offsetHeight) || 0;   // sous le riff épinglé
   if (box.scrollHeight > box.clientHeight + 1)
-    box.scrollTo({ top:Math.max(0, box.scrollTop + row.getBoundingClientRect().top - box.getBoundingClientRect().top - 4), behavior:'smooth' });
+    box.scrollTo({ top:Math.max(0, box.scrollTop + row.getBoundingClientRect().top - box.getBoundingClientRect().top - cover - 4), behavior:'smooth' });
   else if (row.scrollIntoView) row.scrollIntoView({ block:'nearest', behavior:'smooth' });
 }
 // pendant la lecture : on ne bouge qu'en atteignant une autre ancre (jamais pendant une saisie)
@@ -2906,17 +3031,391 @@ function markCue(){
   if ((now ? now.k : -1) === follow.cue) return;
   renderTabView(); showAnchor(now);
 }
+/* ---------- le rythme d'un riff, tapé à la barre d'espace ----------
+   La tablature dit quelles notes jouer, pas quand. On le lui apprend une fois : pendant que le MP3 joue (au ralenti si
+   on veut), la prochaine note s'allume et on tape Espace en l'entendant ; une dernière frappe marque la fin du riff.
+   Les instants sont gardés sur l'ancre du riff : beats (depuis son début) et period (la durée d'une fois). */
+const rhythm = { kind:'riff', line:null, count:0, times:1, join:null, taps:[], end:null, units:[], speed:1, offset:0, recording:false, listening:false, pattern:null, like:null, timer:null };
+// un riff : les notes de la première fois, puis le départ de chaque autre fois, puis la fin ; les paroles : une frappe par passage, puis la fin
+const rhythmFull = () => rhythm.kind === 'sing' ? rhythm.end !== null : rhythm.taps.length >= rhythm.count + rhythm.times;
+// assez tapé pour être gardé (des départs manquants sont estimés)
+const rhythmEnough = () => rhythm.taps.length > (rhythm.kind === 'sing' ? 0 : rhythm.count);
+const rhythmDone = () => !rhythm.recording && rhythmEnough();
+const riffCue = line => { const lines = tabLines(); return cuesOf(songId).find(c => c.until && lineOf(lines, c) === line); };
+const riffBlock = line => parseTab(sheetOf(songId).text).blocks.find(b => b.type === 'riff' && b.lines.includes(line));
+// ce qu'un riff fait jouer, sans tenir compte de la mise en page : deux riffs identiques donnent la même suite
+const riffKey = block => riffNotes(block).map(note => note.tokens.map(t => `${t.row}:${block.rows[t.row].slice(t.from, t.to)}`).sort().join('+')).join(' ');
+// les autres riffs déjà tapés qui ont autant de notes : les identiques d'abord, puis dans l'ordre d'écoute
+function likeRiffs(line){
+  const { lines, blocks } = parseTab(sheetOf(songId).text), find = at => blocks.findIndex(b => b.type === 'riff' && b.lines.includes(at));
+  const mine = find(line);
+  if (mine < 0) return [];
+  const key = riffKey(blocks[mine]), count = riffNotes(blocks[mine]).length;
+  return cuesOf(songId).filter(c => c.beats && c.beats.length === count).map(c => {
+    const n = find(lineOf(lines, c));
+    if (n < 0 || n === mine) return null;
+    const heading = blocks.slice(0, n).filter(b => b.type === 'section').pop();
+    return { line:blocks[n].lines[0], same:riffKey(blocks[n]) === key, name:heading ? heading.title : 'Riff', time:c.time, beats:c.beats, period:c.period, times:c.times || 1 };
+  }).filter(Boolean).sort((a, b) => b.same - a.same || a.time - b.time);
+}
+function endRhythm(){
+  clearTimeout(rhythm.timer);
+  if (rhythm.recording || rhythm.listening) pauseTrack();
+  rhythm.recording = rhythm.listening = false;
+  $('trackAudio').playbackRate = 1;
+}
+function openRhythm(line){
+  const block = riffBlock(line);
+  if (!block) return;
+  const count = riffNotes(block).length;
+  if (!count){ cueUI.note = 'Ce riff ne contient pas de note à taper.'; return renderTabView(); }
+  endPreview();
+  const found = riffCue(block.lines[0]), kept = found && found.beats && found.beats.length === count;
+  const above = activeCue(placedCues().filter(c => c.line <= block.lines[0]), Infinity);
+  Object.assign(part, { editing:'rhythm', line:block.lines[0], selected:null });
+  clearTimeout(part.watch);
+  Object.assign(rhythm, { kind:'riff', line:block.lines[0], count, times:(kept && found.times) || Math.max(1, block.repeat), join:kept && Number.isInteger(found.join) ? found.join : null,
+    offset:0, pattern:null, like:null, end:null, units:[],
+    taps:!kept ? [] : found.beats.map(b => found.time + b).concat(found.starts ? found.starts.slice(1).map(v => found.time + v).concat(found.until) : [found.time + found.period]) });
+  // on propose de partir un peu avant : le riff déjà placé, sinon l'ancre qui le précède
+  $('rFrom').value = stamp(Math.max(0, (found ? found.time : above ? above.time : $('trackAudio').currentTime || 0) - 2));
+  $('rNote').textContent = '';
+  renderParts(); renderMarks(); renderTabView(); renderRhythm();
+  showAnchor({ line:rhythm.line });
+}
+// ce qui suit ce riff a-t-il été tapé ? (ses propres temps l'emportent alors)
+function followedBySung(line){
+  const { blocks } = parseTab(sheetOf(songId).text), riff = blocks.findIndex(b => b.lines.includes(line));
+  const next = blocks.find((b, n) => n > riff && b.type !== 'section' && b.type !== 'note');
+  return !!next && sungLines().some(l => next.lines.includes(l.line));
+}
+function riffHelp(done){
+  const { count, times, taps } = rhythm;
+  if (done) return `Rythme prêt : ${count} notes sur ${(taps[count] - taps[0]).toFixed(1).replace('.', ',')} s. Écoute pour vérifier, puis valide.` +
+    (taps.length < count + times ? ' Les départs non tapés sont estimés.' : '');
+  const again = times > 1 ? `, puis à chaque fois que le riff recommence (× ${times}), et une dernière fois à la fin` : '';
+  if (rhythm.pattern) return again ? `Lance l’écoute, tape Espace à la première note${again} : les notes suivront.`
+    : 'Lance l’écoute, puis tape Espace à la première note : le rythme déjà tapé suivra.';
+  return `Lance l’écoute, tape Espace à chaque note qui s’allume (${count})` + (again || ', puis une dernière fois quand le riff recommence ou se termine') + '.';
+}
+function renderRhythm(){
+  if (part.editing !== 'rhythm') return;
+  const done = rhythmDone(), tapping = rhythm.recording, count = rhythm.count, sing = rhythm.kind === 'sing', n = rhythm.taps.length;
+  $('rTitle').textContent = sing ? 'Rythme des paroles' : 'Rythme du riff';
+  $('rHelp').textContent = !sing ? riffHelp(done)
+    : done ? `Prêt : ${n < count ? `${n} passages sur ${count}` : `${count} passages`}. Écoute pour vérifier, puis valide.`
+    : `Lance l’écoute, tape Espace au début de chaque passage encadré (${count}), puis une dernière fois quand le dernier se termine.`;
+  $('rSetup').hidden = done;
+  $('rPlan').hidden = tapping || sing;
+  $('rTimes').textContent = `× ${rhythm.times}`;
+  const own = !sing && followedBySung(rhythm.line);
+  $('rJoinBox').hidden = own;
+  $('rOwn').hidden = !own;
+  // à partir de quelle fois ce qui suit le riff (paroles, accords) se joue en même temps
+  $('rJoin').innerHTML = [['', 'après le riff']].concat(Array.from({ length:rhythm.times }, (_, k) => [String(k), k ? `à la ${k + 1}ᵉ fois, en même temps` : 'dès le début, en même temps']))
+    .map(([value, label]) => `<option value="${value}"${value === (rhythm.join === null ? '' : String(rhythm.join)) ? ' selected' : ''}>${label}</option>`).join('');
+  document.querySelectorAll && document.querySelectorAll('#rSpeed button').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.speed) === rhythm.speed));
+  $('rTap').hidden = !tapping;
+  $('rCount').textContent = !tapping ? ''
+    : sing ? (n < count ? `${n} / ${count} passages` : 'Dernière frappe : la fin')
+    : n < count ? (rhythm.pattern ? 'Première frappe : la première note' : `${n} / ${count} notes`)
+    : n - count < rhythm.times - 1 ? `Prochaine frappe : début de la ${n - count + 2}ᵉ fois` : 'Dernière frappe : la fin du riff';
+  $('rAdjust').hidden = !done;
+  $('rOffset').textContent = rhythm.offset ? `${rhythm.offset > 0 ? '+' : '−'}${Math.abs(rhythm.offset)} ms` : '0 ms';
+  $('rGo').textContent = done ? (rhythm.listening ? '■ Stop' : '▶ Écouter') : tapping ? '↺ Recommencer' : '▶ Lancer';
+  $('rOk').hidden = !rhythmEnough();
+  $('rAgain').hidden = !done;
+  $('rStarts').hidden = sing || !done || rhythm.times < 2;
+  $('rUndo').hidden = !tapping || !n;
+  // reprendre les notes d'un riff déjà tapé : il ne reste qu'à dire quand celui-ci commence
+  const likes = sing ? [] : likeRiffs(rhythm.line), itself = rhythm.like === 'own';
+  $('rLikeBox').hidden = sing || tapping || (!likes.length && !itself);
+  $('rLike').innerHTML = [['', 'aucun, je tape les notes']].concat(itself ? [['own', 'ce riff (notes déjà tapées)']] : [],
+      likes.map(l => [String(l.line), `${l.name} · ${clock(Math.floor(l.time))}${l.same ? ' (même riff)' : ' (autres notes)'}`]))
+    .map(([value, label]) => `<option value="${value}"${value === String(rhythm.like === null ? '' : rhythm.like) ? ' selected' : ''}>${esc(label)}</option>`).join('');
+  $('rRemove').hidden = sing ? !sungLines().some(l => rhythm.units.some(u => u.line === l.line)) : !riffCue(rhythm.line);
+  fitSide();                                                 // la hauteur du panneau vient de changer
+}
+function startTapping(){
+  const from = parseStamp($('rFrom').value), audio = $('trackAudio');
+  if (from === null){ $('rNote').textContent = 'Écris un temps comme 1:05 ou 1:05,5.'; return; }
+  endRhythm();
+  Object.assign(rhythm, { taps:[], end:null, offset:0, recording:true });
+  $('rNote').textContent = '';
+  audio.currentTime = from;
+  audio.playbackRate = rhythm.speed;
+  playTrack();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // Espace ne doit actionner aucun bouton
+  renderRhythm(); paintTab(); keepInView(); startPainting();
+}
+function tapRhythm(){
+  const audio = $('trackAudio');
+  if (!rhythm.recording) return;
+  if (audio.paused !== false){ $('rNote').textContent = 'La lecture est arrêtée : clique sur « Recommencer ».'; return; }
+  const time = audio.currentTime, taps = rhythm.taps;
+  if (rhythm.pattern && !taps.length){                       // une frappe pour toutes les notes, déjà connues
+    taps.push(...rhythm.pattern.beats.map(b => time + b));
+    if (rhythm.times === 1) taps.push(time + rhythm.pattern.period);
+  } else if (!taps.length || time > taps[taps.length - 1] + .03){        // pas deux frappes au même instant
+    if (rhythm.kind === 'sing' && taps.length === rhythm.count) rhythm.end = time; else taps.push(time);
+  }
+  if (rhythmFull()) endRhythm();
+  renderRhythm(); paintTab(); keepInView();
+}
+function undoTap(){
+  if (!rhythm.recording) return;
+  if (rhythm.pattern && rhythm.taps.length === rhythm.count) rhythm.taps = []; else rhythm.taps.pop();
+  renderRhythm(); paintTab(); keepInView();
+}
+const hundredth = v => Math.round(v * 100) / 100;
+// le riff tel qu'il sera gardé, décalé comme demandé : le départ de chaque fois est celui qui a été tapé
+function rhythmCue(){
+  const { taps, count, times } = rhythm, first = taps[0], marks = taps.slice(count);     // marks : départs suivants, puis la fin
+  const usual = (marks[marks.length - 1] - first) / marks.length;                        // ce qui n'a pas été tapé dure comme le reste
+  const bounds = [first];
+  for (let k = 1; k <= times; k++) bounds.push(k <= marks.length ? marks[k - 1] : bounds[k - 1] + usual);
+  const start = hundredth(Math.max(0, first + rhythm.offset / 1000));
+  return { line:rhythm.line, time:start, until:hundredth(start + bounds[times] - first), period:hundredth(marks[0] - first), times,
+    starts:bounds.slice(0, times).map(t => hundredth(t - first)),
+    ...(rhythm.join === null ? {} : { join:rhythm.join }),
+    beats:taps.slice(0, count).map(t => hundredth(t - first)) };
+}
+function listenRhythm(){
+  const audio = $('trackAudio');
+  if (rhythm.listening){ endRhythm(); renderRhythm(); return paintTab(); }
+  const heard = rhythm.kind === 'sing' ? sungFromTaps() : [rhythmCue()], last = heard[heard.length - 1];
+  const stop = (rhythm.kind === 'sing' ? last.time + last.span : last.until) + .6;     // en entier, pour juger
+  endRhythm();
+  audio.currentTime = Math.max(0, heard[0].time - 1.5);
+  playTrack(); rhythm.listening = true;
+  const watch = () => {
+    if (!rhythm.listening) return;
+    if (audio.paused !== false || audio.currentTime >= stop){ endRhythm(); renderRhythm(); return paintTab(); }
+    rhythm.timer = setTimeout(watch, 60);
+  };
+  watch(); renderRhythm(); startPainting();
+}
+function saveRhythm(){
+  if (rhythm.recording && rhythmEnough()) endRhythm();          // « Valider » avant la dernière frappe
+  if (!rhythmDone()) return;
+  if (rhythm.kind === 'sing') return saveSinging();
+  const cue = rhythmCue(), inside = partAt(cue.time), lines = tabLines();
+  setCue({ ...cue, part:'', within:inside ? inside.id : '' }, c => c.until && lineOf(lines, c) === cue.line);
+  closePart();
+}
+function removeRhythm(){
+  if (rhythm.kind === 'sing') return removeSinging(rhythm.units.map(u => u.line));
+  const lines = tabLines(), line = rhythm.line;
+  cuesCache[songId] = cuesOf(songId).filter(c => !(c.until && lineOf(lines, c) === line)); saveCues(songId);
+  closePart();
+}
+// où en est un riff au rythme tapé : quelle répétition, quelle note ; null s'il n'est pas en train de jouer
+function beatAt(cue, time){
+  if (!cue || !cue.beats || time < cue.time - .02 || time >= cue.until - .02) return null;
+  const starts = cue.starts || Array.from({ length:Math.max(1, Math.round((cue.until - cue.time) / cue.period)) }, (_, k) => k * cue.period);
+  const local = time - cue.time + .02, turn = Math.max(0, starts.filter(v => v <= local).length - 1);
+  return { turn, times:starts.length, index:Math.max(0, cue.beats.filter(b => starts[turn] + b <= local).length - 1) };
+}
+// pendant la saisie : les notes déjà tapées, et la prochaine ; à l'écoute : celle qui sonne
+function beatNow(block, time){
+  const saved = () => beatAt(tabState.cues.find(c => c.beats && block.lines.includes(c.line)), time);
+  if (part.editing === 'rhythm'){
+    if (rhythm.kind === 'sing') return rhythm.recording || rhythm.listening ? saved() : null;   // le riff déjà tapé aide à se repérer
+    if (!block.lines.includes(rhythm.line)) return null;
+    if (rhythm.recording){
+      const n = rhythm.taps.length, count = rhythm.count;
+      if (n < count) return rhythm.pattern ? { turn:0, index:-1, next:0 } : { turn:0, index:-1, done:n, next:n };
+      return { turn:n - count, times:rhythm.times, index:-1, done:0, next:0 };      // on attend un nouveau départ : la première note
+    }
+    return rhythm.listening ? beatAt(rhythmCue(), time) : null;
+  }
+  if (cueUI.active || part.editing !== null) return null;
+  return saved();
+}
+
+/* ---------- les paroles, tapées de la même façon ----------
+   Une frappe au début de chaque passage (un accord et ses mots), puis une à la fin. Chaque ligne tapée garde son instant
+   (time), ceux de ses passages (marks, depuis time) et sa durée (span). Elles ne font pas défiler la tablature. */
+const isSung = block => !!block && (block.type === 'lyric' || block.type === 'chords');
+// la ligne qui désigne un passage : ses paroles, plus faciles à reconnaître que la ligne d'accords au-dessus
+const keyLine = (lines, block) => block.type === 'lyric' && block.lines[1] === block.lines[0] + 1 && (lines[block.lines[1]] || '').trim()
+  ? block.lines[1] : block.lines[0];
+// les lignes tapées, dans l'ordre d'écoute
+function sungLines(){
+  const lines = tabLines();
+  return cuesOf(songId).filter(c => c.marks).map(c => ({ line:lineOf(lines, c), time:c.time, marks:c.marks, end:c.time + c.span }))
+    .sort((a, b) => a.time - b.time);
+}
+// les passages à taper à partir d'une ligne : jusqu'au prochain titre ou au prochain riff
+function singUnits(line){
+  const { lines, blocks } = parseTab(sheetOf(songId).text), units = [];
+  for (let n = blocks.findIndex(b => b.lines.includes(line)); n >= 0 && n < blocks.length && blocks[n].type !== 'section' && blocks[n].type !== 'riff'; n++)
+    if (isSung(blocks[n])) blocks[n].segments.forEach((segment, k) => units.push({ line:keyLine(lines, blocks[n]), k }));
+  return units;
+}
+function openSinging(line){
+  const units = singUnits(line);
+  if (!units.length) return;
+  endPreview();
+  const sung = sungLines(), taps = [], first = units[0].line;
+  let end = null;
+  // ce qui a déjà été tapé ici, ligne après ligne
+  for (const key of [...new Set(units.map(u => u.line))]){
+    const found = sung.find(l => l.line === key), wanted = units.filter(u => u.line === key).length;
+    if (!found) break;
+    taps.push(...found.marks.slice(0, wanted).map(m => found.time + m)); end = found.end;
+    if (found.marks.length < wanted) break;
+  }
+  // on propose de partir un peu avant : la ligne tapée ou l'ancre qui précède
+  const known = [sung.filter(l => l.line < first).map(l => l.end), placedCues().filter(c => c.line <= first).map(c => c.time)].flat();
+  const from = taps.length ? taps[0] : known.length ? Math.max(...known) : $('trackAudio').currentTime || 0;
+  Object.assign(part, { editing:'rhythm', line:first, selected:null });
+  clearTimeout(part.watch);
+  Object.assign(rhythm, { kind:'sing', line:first, units, count:units.length, taps, end, times:1, join:null, offset:0, pattern:null, like:null });
+  $('rFrom').value = stamp(Math.max(0, from - 2));
+  $('rNote').textContent = '';
+  renderParts(); renderMarks(); renderTabView(); renderRhythm();
+  showAnchor({ line:first });
+}
+// les lignes telles qu'elles seront gardées
+function sungFromTaps(){
+  const shift = rhythm.offset / 1000, times = rhythm.taps.map(t => Math.max(0, t + shift)), n = times.length;
+  // sans dernière frappe (arrêt en route), le dernier passage dure comme les autres
+  const stop = rhythm.end !== null ? rhythm.end + shift : times[n - 1] + (n > 1 ? (times[n - 1] - times[0]) / (n - 1) : 2);
+  const rows = [];
+  times.forEach((t, i) => {
+    const line = rhythm.units[i].line;
+    if (!rows.length || rows[rows.length - 1].line !== line) rows.push({ line, at:[] });
+    rows[rows.length - 1].at.push(t);
+  });
+  return rows.map((row, i) => {
+    const time = hundredth(row.at[0]), marks = row.at.map(t => Math.max(0, hundredth(t - time)));
+    const end = i + 1 < rows.length ? rows[i + 1].at[0] : stop;
+    return { line:row.line, time, marks, span:Math.max(marks[marks.length - 1], hundredth(end - time)) };
+  });
+}
+function saveSinging(){
+  const made = sungFromTaps(), lines = tabLines(), typed = made.map(m => m.line), scope = rhythm.units.map(u => u.line), last = made[made.length - 1].time;
+  // on remplace les lignes tapées, et ce qui restait d'avant sur la suite et se contredirait
+  cuesCache[songId] = cuesOf(songId).filter(c => { if (!c.marks) return true; const line = lineOf(lines, c);
+      return !(typed.includes(line) || (scope.includes(line) && c.time <= last)); })
+    .concat(made.map(m => ({ line:m.line, text:lines[m.line], time:m.time, until:0, marks:m.marks, span:m.span, part:'', within:'' })));
+  saveCues(songId);
+  closePart();
+}
+function removeSinging(keys){
+  const lines = tabLines();
+  cuesCache[songId] = cuesOf(songId).filter(c => !(c.marks && keys.includes(lineOf(lines, c)))); saveCues(songId);
+  closePart();
+}
+// paroles en cours de saisie : les passages tapés et le prochain ; à l'écoute : ceux déjà chantés
+function singNow(block, time){
+  if (part.editing !== 'rhythm' || rhythm.kind !== 'sing' || !isSung(block)) return undefined;
+  const mine = rhythm.units.map((u, i) => ({ ...u, i })).filter(u => block.lines.includes(u.line));
+  if (!mine.length) return undefined;
+  if (rhythm.recording){
+    const n = rhythm.taps.length, next = mine.find(u => u.i === n);
+    return { sung:mine.filter(u => u.i < n).length, next:next ? next.k : -1 };
+  }
+  if (!rhythm.listening) return undefined;
+  const found = sungFromTaps().find(l => block.lines.includes(l.line));
+  return found && time >= found.time - .02 ? { sung:found.marks.filter(m => found.time + m <= time + .02).length } : undefined;
+}
+// pendant la saisie des paroles, la ligne à taper reste visible
+function keepInView(){
+  if (part.editing !== 'rhythm' || rhythm.kind !== 'sing') return;
+  const unit = rhythm.units[rhythm.taps.length], box = $('songText');
+  const row = unit && box.querySelector && box.querySelector(`[data-lines~="${unit.line}"]`);
+  if (!row || !row.getBoundingClientRect || !box.getBoundingClientRect) return;
+  if (box.scrollHeight <= box.clientHeight + 1) return row.scrollIntoView && row.scrollIntoView({ block:'nearest', behavior:'smooth' });
+  const r = row.getBoundingClientRect(), b = box.getBoundingClientRect();
+  if (r.bottom > b.bottom - 40 || r.top < b.top) box.scrollTo({ top:Math.max(0, box.scrollTop + r.top - b.top - box.clientHeight / 3), behavior:'smooth' });
+}
+// un clic sur un bouton du panneau
+$('rhythmPanel').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.speed){ rhythm.speed = Number(b.dataset.speed); if (rhythm.recording) $('trackAudio').playbackRate = rhythm.speed; return renderRhythm(); }
+  if (b.dataset.times){
+    rhythm.times = Math.max(1, Math.min(32, rhythm.times + Number(b.dataset.times)));
+    if (rhythm.join !== null && rhythm.join >= rhythm.times) rhythm.join = null;
+    return renderRhythm();
+  }
+  if (b.dataset.shift){ rhythm.offset = Math.max(-500, Math.min(500, rhythm.offset + Number(b.dataset.shift))); return renderRhythm(); }
+  if (b.id === 'rHere') $('rFrom').value = stamp($('trackAudio').currentTime || 0);
+  else if (b.id === 'rGo') return rhythmDone() ? listenRhythm() : startTapping();
+  else if (b.id === 'rAgain'){ endRhythm(); Object.assign(rhythm, { taps:[], pattern:null, like:null }); renderRhythm(); paintTab(); }
+  else if (b.id === 'rTap') tapRhythm();
+  else if (b.id === 'rUndo') undoTap();
+  else if (b.id === 'rStarts'){                      // les notes restent, on retape seulement quand chaque fois commence
+    const cue = rhythmCue(); endRhythm();
+    Object.assign(rhythm, { pattern:{ beats:cue.beats, period:cue.period }, like:'own', taps:[], offset:0 });
+    $('rFrom').value = stamp(Math.max(0, cue.time - 2)); renderRhythm(); paintTab();
+  }
+  else if (b.id === 'rRemove') removeRhythm();
+  else if (b.id === 'rOk') saveRhythm();
+  else if (b.id === 'rCancel') closePart();
+});
+$('rJoin').addEventListener('change', e => {
+  rhythm.join = e.target.value === '' ? null : Number(e.target.value);
+  if (e.target.blur) e.target.blur();                        // Espace doit revenir au rythme
+  renderRhythm();
+});
+$('rLike').addEventListener('change', e => {
+  const value = e.target.value;
+  if (e.target.blur) e.target.blur();
+  if (value === 'own') return;
+  const source = likeRiffs(rhythm.line).find(l => String(l.line) === value);
+  endRhythm();
+  Object.assign(rhythm, { like:source ? source.line : null, pattern:source ? { beats:source.beats, period:source.period } : null, taps:[], offset:0 });
+  // joué autant de fois que son modèle, sauf indication contraire
+  if (source && !riffCue(rhythm.line) && !riffBlock(rhythm.line).repeat) rhythm.times = source.times;
+  if (rhythm.join !== null && rhythm.join >= rhythm.times) rhythm.join = null;
+  renderRhythm(); paintTab();
+});
+// Espace : lancer puis taper ; Retour arrière : effacer la dernière frappe ; Échap : abandonner
+function rhythmKey(e){
+  if (part.editing !== 'rhythm' || view !== 'songs') return;
+  if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
+  if (e.code === 'Space'){
+    e.preventDefault();
+    if (e.type !== 'keydown' || e.repeat) return;
+    if (rhythm.recording) tapRhythm(); else if (rhythmDone()) listenRhythm(); else startTapping();
+  } else if (e.type !== 'keydown') return;
+  else if (e.code === 'Backspace'){ e.preventDefault(); undoTap(); }
+  else if (e.code === 'Escape') closePart();
+}
+addEventListener('keydown', rhythmKey);
+addEventListener('keyup', rhythmKey);
+
 /* ---------- la tablature se colore à mesure que le morceau avance ----------
    La tablature ne dit pas le rythme : entre deux ancres, la couleur avance à vitesse régulière, bloc après bloc.
    Un riff se colore colonne après colonne (autant de fois qu'il est répété), des paroles accord après accord.
    Plus il y a d'ancres, plus c'est juste. */
 // où en est la lecture : pour chaque bloc atteint, la part déjà jouée (1 : tout le bloc)
-function readingAt(placed, time, blocks, parts, length){
-  // un riff dont la fin est indiquée : ce qui le suit commence à ce moment-là
-  const cues = [...placed];
+function readingAt(placed, time, blocks, parts, length, sung = []){
+  // un riff dont la fin est indiquée : ce qui le suit commence à ce moment-là, ou pendant qu'il tourne encore
+  const at = line => blocks.findIndex(block => block.lines.includes(line));
+  const timed = sung.map(l => ({ ...l, n:at(l.line) })).filter(l => l.n >= 0 && blocks[l.n].segments);
+  // une ancre posée sur une ligne tapée s'efface : la frappe est plus précise
+  let cues = placed.filter(c => c.until || !timed.some(l => l.n === at(c.line) && c.time < l.end + .05));
   placed.filter(c => c.until > c.time).forEach(c => {
-    const after = blocks[blocks.findIndex(block => block.lines.includes(c.line)) + 1];
-    if (after && !placed.some(q => q.time > c.time + .05 && q.time < c.until + .05)) cues.push({ k:-1, line:after.lines[0], time:c.until, part:'' });
+    const riff = at(c.line), after = blocks[riff + 1];
+    const start = Number.isInteger(c.join) ? c.time + (c.starts ? c.starts[c.join] : c.join * c.period) : c.until;
+    const sungNext = blocks.findIndex((b, n) => n > riff && b.type !== 'section' && b.type !== 'note');
+    // le titre juste au-dessus (début de la partie) peut tomber un peu après la première note : le riff prime
+    const above = placed.filter(q => !(q.until > q.time) && q.time > c.time && q.time < c.until && at(q.line) <= riff);
+    cues = cues.filter(q => !above.includes(q));
+    // une ancre posée avant ce départ, ou sur la suite elle-même, décide à sa place
+    const taken = after && placed.some(q => !above.includes(q) && q.time > c.time + .05 &&
+      (q.time < start + .05 || (q.time < c.until + .05 && after.lines.includes(q.line))));
+    if (after && !taken && !timed.some(l => l.n === sungNext)) cues.push({ k:-1, line:after.lines[0], time:start, part:(above.find(q => q.part) || {}).part || '' });
+  });
+  // les paroles tapées comptent comme des repères : pour elles, et pour ce qui les suit
+  timed.forEach(l => cues.push({ k:-1, line:l.line, time:l.time, part:'' }));
+  timed.forEach(l => {
+    const after = blocks[l.n + 1];
+    if (after && !timed.some(o => o.n === l.n + 1) && !cues.some(q => q.time > l.time + .05 && q.time < l.end + .05))
+      cues.push({ k:-1, line:after.lines[0], time:l.end, part:'' });
   });
   cues.sort((a, b) => a.time - b.time);
   const from = activeCue(cues, time);
@@ -2926,7 +3425,6 @@ function readingAt(placed, time, blocks, parts, length){
   let until = Math.min(next ? next.time : Infinity, inside ? inside.end : Infinity);
   if (!Number.isFinite(until)) until = length;
   const done = Number.isFinite(until) && until > from.time ? Math.min(1, Math.max(0, (time - from.time) / (until - from.time))) : 0;
-  const at = line => blocks.findIndex(block => block.lines.includes(line));
   const first = Math.max(0, at(from.line)), below = cues.map(c => at(c.line)).filter(n => n > first);
   const last = below.length ? Math.min(...below) : blocks.length;
   const read = new Map();
@@ -2938,20 +3436,33 @@ function readingAt(placed, time, blocks, parts, length){
     read.set(n, left / weight);
     break;
   }
+  // une ligne tapée suit exactement ses frappes
+  timed.forEach(l => {
+    if (time >= l.time - .02 && time < l.end - .02) read.set(l.n, { sung:l.marks.filter(m => l.time + m <= time + .02).length });
+    else if (time >= l.end - .02 && from.time <= l.end + .05) read.set(l.n, 1);
+  });
   return read;
 }
-let tabState = { cues:[], blocks:[] };                       // ancres et blocs affichés, relus à chaque dessin
-function paintBlock(element, block, share){
-  const whole = share !== undefined && share >= 1, playing = share !== undefined && share < 1;
-  const mark = whole ? 'all' : playing ? share.toFixed(3) : '';
+let tabState = { cues:[], blocks:[], sung:[] };                       // ancres et blocs affichés, relus à chaque dessin
+function paintBlock(element, block, share, beat, repeat = block.repeat){
+  const tapped = typeof share === 'object' && share !== null;                  // paroles tapées : tant de passages chantés
+  const whole = !beat && !tapped && share !== undefined && share >= 1, playing = !beat && !tapped && share !== undefined && share < 1;
+  const mark = beat ? `b${beat.turn}:${beat.index}:${beat.done}:${beat.next}` : tapped ? `s${share.sung}:${share.next}` : whole ? 'all' : playing ? share.toFixed(3) : '';
   if (element.dataset.read === mark) return;
   element.dataset.read = mark;
   element.classList.toggle('done', whole);
-  element.classList.toggle('playing', playing);
+  element.classList.toggle('playing', playing || !!beat || (tapped && (share.sung > 0 || share.next >= 0)));
+  // au rythme tapé : les notes jouées en orange, celle qui sonne (ou la prochaine à taper) mise en évidence
+  if (block.type === 'riff') element.querySelectorAll('.n').forEach(note => {
+    const k = Number(note.dataset.n), reached = beat ? (beat.done !== undefined ? beat.done : beat.index) : -1;
+    note.classList.toggle('played', !!beat && k < reached);
+    note.classList.toggle('hit', !!beat && beat.done === undefined && k === beat.index);
+    note.classList.toggle('next', !!beat && k === beat.next);
+  });
   // un passage répété repart à chaque fois, avec un compteur
-  const times = Math.max(1, block.repeat || 0), turn = playing ? Math.min(times - 1, Math.floor(share * times)) : 0;
-  const within = playing ? share * times - turn : 0, badge = block.repeat && element.querySelector('.times');
-  if (badge) badge.textContent = playing ? `${turn + 1} / ${times}` : `× ${times}`;
+  const times = Math.max(1, repeat || 0), turn = playing ? Math.min(times - 1, Math.floor(share * times)) : 0;
+  const within = playing ? share * times - turn : 0, badge = (repeat > 1 || block.repeat) && element.querySelector('.times');
+  if (badge) badge.textContent = beat ? `${beat.turn + 1} / ${beat.times || times}` : playing ? `${turn + 1} / ${times}` : `× ${times}`;
   if (block.type === 'riff'){
     const { begin, width } = riffSpan(block), columns = begin + within * (width - begin);
     element.querySelectorAll('.row').forEach(row => {
@@ -2964,7 +3475,8 @@ function paintBlock(element, block, share){
     const reached = within * weights.reduce((a, b) => a + b, 0);
     let before = 0;
     element.querySelectorAll('.seg').forEach((segment, k) => {
-      segment.classList.toggle('read', whole || (playing && before < reached));
+      segment.classList.toggle('read', tapped ? k < share.sung : whole || (playing && before < reached));
+      segment.classList.toggle('next', tapped && k === share.next);
       before += weights[k];
     });
   }
@@ -2972,18 +3484,28 @@ function paintBlock(element, block, share){
 function paintTab(){
   const box = $('songText'), audio = $('trackAudio');
   if (!box.querySelectorAll) return;
-  const live = track.url !== null && !cueUI.active && part.editing === null && tabState.cues.length > 0;
-  const read = live ? readingAt(tabState.cues, audio.currentTime || 0, tabState.blocks, partsOf(songId), audio.duration) : null;
-  box.querySelectorAll('.blk').forEach((element, n) => paintBlock(element, tabState.blocks[n], read ? read.get(n) : undefined));
+  const live = track.url !== null && !cueUI.active && part.editing === null && (tabState.cues.length > 0 || tabState.sung.length > 0);
+  const read = live ? readingAt(tabState.cues, audio.currentTime || 0, tabState.blocks, partsOf(songId), audio.duration, tabState.sung) : null;
+  const time = audio.currentTime || 0;
+  box.querySelectorAll('.blk').forEach((element, n) => {
+    const block = tabState.blocks[n], beat = block.type === 'riff' ? beatNow(block, time) : null;
+    const typed = singNow(block, time);
+    paintBlock(element, block, typed !== undefined ? typed : read ? read.get(n) : undefined, beat, timesOf(tabState.cues, block));
+    // la lecture est déjà passée à la suite alors que le riff tourne encore : il reste épinglé en haut
+    // (sauf s'il est si haut qu'il cacherait cette suite)
+    element.classList.toggle('pinned', !!beat && !!read && !(element.offsetHeight > box.clientHeight * .65) &&
+      [...read.keys()].some(k => k > n && blockWeight(tabState.blocks[k])));
+  });
 }
 let paintFrame = null;
 function paintLoop(){
   paintFrame = null;
-  if ($('trackAudio').paused !== false || !tabState.cues.length) return;
+  if ($('trackAudio').paused !== false || (!tabState.cues.length && !tabState.sung.length && part.editing !== 'rhythm')) return;
   paintTab();
   paintFrame = requestAnimationFrame(paintLoop);
 }
-$('trackAudio').addEventListener('play', () => { if (paintFrame === null) paintFrame = requestAnimationFrame(paintLoop); });
+function startPainting(){ if (paintFrame === null) paintFrame = requestAnimationFrame(paintLoop); }
+$('trackAudio').addEventListener('play', startPainting);
 ['timeupdate', 'seeked', 'pause'].forEach(type => $('trackAudio').addEventListener(type, paintTab));
 $('trackAudio').addEventListener('timeupdate', markCue);
 $('trackAudio').addEventListener('seeked', markCue);
@@ -2995,8 +3517,20 @@ $('cueClear').addEventListener('click', () => {
   cuesCache[songId] = []; saveCues(songId); renderParts(); renderTabView();
 });
 $('songText').addEventListener('click', e => {
-  const b = e.target.closest('[data-uncue],[data-cue],[data-riff],[data-line]'); if (!b) return;
-  if (b.dataset.riff !== undefined){ if (cueUI.active && part.editing === null) openRiff(Number(b.dataset.riff)); }
+  const b = e.target.closest('[data-uncue],[data-cue],[data-riff],[data-rhythm],[data-sing],[data-unsing],[data-line]'); if (!b) return;
+  if (b.dataset.rhythm !== undefined){ if (cueUI.active && part.editing === null) openRhythm(Number(b.dataset.rhythm)); }
+  else if (b.dataset.riff !== undefined){ if (cueUI.active && part.editing === null) openRiff(Number(b.dataset.riff)); }
+  else if (b.dataset.sing !== undefined){ if (cueUI.active && part.editing === null) openSinging(Number(b.dataset.sing)); }
+  else if (b.dataset.unsing !== undefined){                       // les lignes tapées qui se suivent à partir de là
+    if (!cueUI.active || part.editing !== null) return;
+    const { blocks, sung } = tabState, keys = [];
+    for (let n = Number(b.dataset.unsing); n < blocks.length; n++){
+      const found = isSung(blocks[n]) && sung.find(l => blocks[n].lines.includes(l.line));
+      if (!found) break;
+      keys.push(found.line);
+    }
+    removeSinging(keys);
+  }
   else if (b.dataset.uncue !== undefined){
     cuesCache[songId] = cuesOf(songId).filter((c, k) => k !== Number(b.dataset.uncue)); saveCues(songId); renderParts(); renderTabView();
   } else if (b.dataset.cue !== undefined){
