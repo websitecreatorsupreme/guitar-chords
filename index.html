@@ -262,6 +262,13 @@
   /* repères sur la tablature : une marge à gauche avec l'heure (et la partie), le défilement les suit */
   .sheet-head{display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; margin-bottom:8px; padding-left:calc(7.5rem + 8px)}   /* au même départ que le texte */
   .sheet-head .label{margin:0}
+  .guide{margin:-2px 0 -2px auto; display:inline-flex; align-items:center; gap:8px; padding:0; border:0; background:none; font:inherit; font-size:.78rem; font-weight:600; color:var(--muted); cursor:pointer}
+  .guide[hidden]{display:none}
+  .guide span{position:relative; width:34px; height:20px; border-radius:999px; background:var(--chip-hover)}
+  .guide span::after{content:""; position:absolute; top:3px; left:3px; width:14px; height:14px; border-radius:50%; background:var(--muted); transition:left .15s}
+  .guide[aria-checked="true"]{color:var(--ink)}
+  .guide[aria-checked="true"] span{background:var(--accent)}
+  .guide[aria-checked="true"] span::after{left:17px; background:var(--accent-ink)}
   .modes.track-actions.sync-start{margin-top:14px}
   .sync-start:has(#cueStart[hidden]){display:none}
   .cue-bar{display:flex; flex-direction:column; gap:10px; margin-top:12px}
@@ -289,7 +296,7 @@
   /* paroles : chaque accord au-dessus de sa syllabe, la phrase va à la ligne comme un texte */
   .sing{margin:2px 0 6px; overflow-wrap:anywhere}
   .seg{display:inline-flex; flex-direction:column; vertical-align:bottom; max-width:100%}
-  .seg b{display:none; min-height:1.25em; padding-right:.7em; font-size:.9em; font-weight:700; white-space:nowrap}
+  .seg b{display:none; align-self:flex-start; min-height:1.25em; margin-right:.7em; border-radius:3px; font-size:.9em; font-weight:700; white-space:nowrap}
   .sing.chorded .seg b{display:block}
   .seg i{font-style:normal; white-space:pre-wrap}
   .blk.t-chords .seg i{display:none}
@@ -321,7 +328,6 @@
   .rhythm label.r-like{flex-direction:row; align-items:center; gap:8px; white-space:nowrap}
   .r-like select{flex:1; min-width:0}
   .riff-time.sing-time{flex:none; align-self:flex-start; margin:0 0 4px 8px}
-  .seg.next{border-radius:4px; box-shadow:0 0 0 2px var(--accent)}
   .rhythm select{width:100%; font:inherit; font-size:.85rem; font-weight:600; height:34px; padding:0 28px 0 12px; border:0; border-radius:999px; cursor:pointer; color:var(--ink); -webkit-appearance:none; appearance:none; background-color:var(--chip);
     background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%); background-position:right 15px center,right 10px center; background-size:5px 5px; background-repeat:no-repeat}
   /* riff qui tourne pendant que les paroles avancent : épinglé en haut de la tablature */
@@ -335,7 +341,10 @@
   .song-side.tight .r-speed button{padding-top:0; padding-bottom:0}
   .song-side.tight .rhythm select{height:26px}
   /* au fil de la musique : ce qui a été joué passe en orange */
-  .seg.read b,.seg.read i,.riff .row.read{color:var(--accent)}
+  .seg.read b,.riff .row.read{color:var(--accent)}
+  /* seuls les accords s'allument, comme les notes d'un riff ; une ligne sans accord n'est encadrée que pendant la saisie */
+  .seg.hit b:not(:empty){background:var(--accent); color:var(--accent-ink); box-shadow:0 0 0 2px var(--accent)}
+  .seg.next b:not(:empty),.seg.next b:empty+i{border-radius:3px; color:var(--accent); box-shadow:0 0 0 2px var(--accent)}
   .riff .row.reading{background:linear-gradient(90deg,var(--accent) var(--read),var(--ink) var(--read)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent}
   .blk.playing .times{background:var(--accent); color:var(--accent-ink)}
   .blk.playing .blk-body{box-shadow:-3px 0 0 var(--accent)}
@@ -759,6 +768,7 @@
         <div id="songSheet" hidden>
           <div class="sheet-head">
             <p class="label">Tablature</p>
+            <button type="button" class="guide" id="guideToggle" role="switch" aria-checked="true" hidden>Lecture guidée<span aria-hidden="true"></span></button>
           </div>
           <div id="songText"></div>
         </div>
@@ -2677,6 +2687,10 @@ const cuesCache = {};
 // source : la partie qu'un clic sur la tablature place ; note : pourquoi un clic n'a rien fait
 const cueUI = { active:false, source:'', note:'' };
 const follow = { cue:-1 };                                    // l'ancre en cours
+// la lecture guidée : pendant que le morceau joue, la tablature s'allume et se place toute seule ; on peut s'en passer
+const GUIDE_KEY = 'guitar-chords:guide';
+let guided = true;
+try { guided = localStorage.getItem(GUIDE_KEY) !== 'off'; } catch(e){}
 function tidyCues(list){
   return (Array.isArray(list) ? list : []).map(c => ({ line:c ? Number(c.line) : NaN, text:text(c && c.text).slice(0, 300),
       time:c ? Number(c.time) || 0 : 0, until:c ? Number(c.until) || 0 : 0,      // until : fin d'un riff dont la durée est indiquée
@@ -2878,7 +2892,10 @@ function renderTabView(){
   let cues = placedCues();
   const sung = sungLines();
   const lined = syncing || cues.length > 0 || sung.length > 0;
-  const now = loaded && !syncing ? activeCue(cues, $('trackAudio').currentTime || 0) : null;
+  const now = loaded && !syncing && guided ? activeCue(cues, $('trackAudio').currentTime || 0) : null;
+  // l'interrupteur n'apparaît que s'il y a de quoi guider
+  $('guideToggle').hidden = syncing || editing || !loaded || !(cues.length || sung.length);
+  $('guideToggle').setAttribute('aria-checked', String(guided));
   follow.cue = now ? now.k : -1;
   const written = sheetOf(songId).shown && !!sheetOf(songId).text.trim();
   $('cueStart').hidden = syncing || editing || !loaded || !written;
@@ -3026,11 +3043,18 @@ function showAnchor(cue){
 }
 // pendant la lecture : on ne bouge qu'en atteignant une autre ancre (jamais pendant une saisie)
 function markCue(){
-  if (cueUI.active || part.editing !== null || !cuesOf(songId).length) return;
+  if (!guided || cueUI.active || part.editing !== null || !cuesOf(songId).length) return;
   const now = activeCue(placedCues(), $('trackAudio').currentTime || 0);
   if ((now ? now.k : -1) === follow.cue) return;
   renderTabView(); showAnchor(now);
 }
+$('guideToggle').addEventListener('click', () => {
+  guided = !guided;
+  try { if (guided) localStorage.removeItem(GUIDE_KEY); else localStorage.setItem(GUIDE_KEY, 'off'); } catch(e){}
+  renderTabView();
+  if (!guided) return;
+  showAnchor(activeCue(placedCues(), $('trackAudio').currentTime || 0)); startPainting();   // on rejoint le morceau là où il en est
+});
 /* ---------- le rythme d'un riff, tapé à la barre d'espace ----------
    La tablature dit quelles notes jouer, pas quand. On le lui apprend une fois : pendant que le MP3 joue (au ralenti si
    on veut), la prochaine note s'allume et on tape Espace en l'entendant ; une dernière frappe marque la fin du riff.
@@ -3229,7 +3253,7 @@ function beatNow(block, time){
     }
     return rhythm.listening ? beatAt(rhythmCue(), time) : null;
   }
-  if (cueUI.active || part.editing !== null) return null;
+  if (!guided || cueUI.active || part.editing !== null) return null;
   return saved();
 }
 
@@ -3473,18 +3497,24 @@ function paintBlock(element, block, share, beat, repeat = block.repeat){
   } else {
     const weights = (block.segments || []).map(s => Math.max(s.text.length, block.type === 'chords' ? 6 : s.chord.length + 1));
     const reached = within * weights.reduce((a, b) => a + b, 0);
-    let before = 0;
-    element.querySelectorAll('.seg').forEach((segment, k) => {
-      segment.classList.toggle('read', tapped ? k < share.sung : whole || (playing && before < reached));
+    let before = 0, latest = -1;
+    const segments = element.querySelectorAll('.seg');
+    segments.forEach((segment, k) => {
+      const on = tapped ? k < share.sung : whole || (playing && before < reached);
+      segment.classList.toggle('read', on);
       segment.classList.toggle('next', tapped && k === share.next);
+      if (on) latest = k;
       before += weights[k];
     });
+    // l'accord qui sonne est surligné (pas pendant la saisie, ni une fois la ligne finie)
+    const sounding = tapped ? share.next === undefined : playing;
+    segments.forEach((segment, k) => segment.classList.toggle('hit', sounding && k === latest));
   }
 }
 function paintTab(){
   const box = $('songText'), audio = $('trackAudio');
   if (!box.querySelectorAll) return;
-  const live = track.url !== null && !cueUI.active && part.editing === null && (tabState.cues.length > 0 || tabState.sung.length > 0);
+  const live = guided && track.url !== null && !cueUI.active && part.editing === null && (tabState.cues.length > 0 || tabState.sung.length > 0);
   const read = live ? readingAt(tabState.cues, audio.currentTime || 0, tabState.blocks, partsOf(songId), audio.duration, tabState.sung) : null;
   const time = audio.currentTime || 0;
   box.querySelectorAll('.blk').forEach((element, n) => {
