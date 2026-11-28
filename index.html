@@ -294,6 +294,8 @@
   .seg i{font-style:normal; white-space:pre-wrap}
   .blk.t-chords .seg i{display:none}
   .sing .times{margin:0 0 0 4px}
+  .riff-time{display:inline-block; vertical-align:bottom; margin:0 0 6px 8px; font:inherit; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:.78rem; font-weight:600; padding:2px 11px; border:2px solid var(--chip-hover); border-radius:999px; background:var(--bg); color:var(--ink); cursor:pointer}
+  .riff-time:hover{background:var(--chip-hover)}
   /* au fil de la musique : ce qui a été joué passe en orange */
   .seg.read b,.seg.read i,.riff .row.read{color:var(--accent)}
   .riff .row.reading{background:linear-gradient(90deg,var(--accent) var(--read),var(--ink) var(--read)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent}
@@ -2457,7 +2459,7 @@ function openPartForm(editing, values){
   $('pStart').value = stamp(values.start);
   $('pEnd').value = values.end === null ? '' : stamp(values.end);
   fillEnd();
-  $('pDelete').hidden = editing === 'new' || editing === 'anchor';
+  $('pDelete').hidden = editing === 'new' || editing === 'anchor' || editing === 'riff';
   $('partNote').textContent = '';
   renderParts(); renderMarks(); renderTabView();
 }
@@ -2487,8 +2489,27 @@ function setCue(cue, replaced){
   saveCues(songId);
 }
 const setPartCue = (id, line) => setCue({ line, time:0, part:id, within:'' }, c => c.part === id);
+// la durée d'un riff : quand il commence et quand il finit dans le morceau
+function openRiff(line){
+  const lines = tabLines(), found = cuesOf(songId).find(c => c.until && lineOf(lines, c) === line);
+  openPartForm('riff', { name:'', start:found ? found.time : $('trackAudio').currentTime || 0, end:found ? found.until : null, endAuto:false, line });
+  $('pStart').focus({ preventScroll:true });
+}
+function saveRiff(){
+  const start = parseStamp($('pStart').value), end = parseStamp($('pEnd').value), length = $('trackAudio').duration, line = part.line;
+  if (start === null) return refusePart('Début : écris un temps comme 1:05 ou 1:05,5.');
+  if (end === null) return refusePart($('pEnd').value.trim() ? 'Fin : écris un temps comme 1:05 ou 1:05,5.'
+    : 'Indique la fin du riff : écoute, puis clique sur « Ici » quand il se termine.');
+  if (end <= start) return refusePart('La fin doit venir après le début.');
+  if (Number.isFinite(length) && start >= length) return refusePart('Le début dépasse la durée du morceau.');
+  const inside = partAt(start), lines = tabLines();
+  setCue({ line, time:Math.round(start * 10) / 10, until:Math.round(end * 10) / 10, part:'', within:inside ? inside.id : '' },
+    c => c.until && lineOf(lines, c) === line);
+  closePart();
+}
 function savePart(){
   if (part.editing === 'anchor') return saveAnchor();
+  if (part.editing === 'riff') return saveRiff();
   const start = parseStamp($('pStart').value), end = parseStamp($('pEnd').value), length = $('trackAudio').duration;
   if (start === null) return refusePart('Début : écris un temps comme 1:05 ou 1:05,5.');
   if (end === null) return refusePart($('pEnd').value.trim() ? 'Fin : écris un temps comme 1:05 ou 1:05,5.'
@@ -2586,7 +2607,8 @@ const cueUI = { active:false, source:'', note:'' };
 const follow = { cue:-1 };                                    // l'ancre en cours
 function tidyCues(list){
   return (Array.isArray(list) ? list : []).map(c => ({ line:c ? Number(c.line) : NaN, text:text(c && c.text).slice(0, 300),
-      time:c ? Number(c.time) || 0 : 0, part:text(c && c.part).replace(/[^\w-]/g, ''), within:text(c && c.within).replace(/[^\w-]/g, '') }))
+      time:c ? Number(c.time) || 0 : 0, until:c ? Number(c.until) || 0 : 0,      // until : fin d'un riff dont la durée est indiquée
+      part:text(c && c.part).replace(/[^\w-]/g, ''), within:text(c && c.within).replace(/[^\w-]/g, '') }))
     .filter(c => Number.isInteger(c.line) && c.line >= 0 && c.time >= 0);
 }
 function parseCues(json){ try { return tidyCues(JSON.parse(json)); } catch(e){ return []; } }
@@ -2696,15 +2718,16 @@ function placedCues(){
   return cuesOf(songId).map((cue, k) => {
     const linked = cue.part ? parts.find(p => p.id === cue.part) : null;
     return cue.part && !linked ? null
-      : { k, line:lineOf(lines, cue), time:linked ? linked.start : cue.time, name:linked ? linked.name : '', part:cue.part };
-  }).filter(Boolean).sort((a, b) => a.time - b.time || a.line - b.line);
+      : { k, line:lineOf(lines, cue), time:linked ? linked.start : cue.time, until:linked ? 0 : cue.until, name:linked ? linked.name : '', part:cue.part };
+  }).filter(Boolean).sort((a, b) => a.time - b.time || (a.until ? 1 : 0) - (b.until ? 1 : 0) || a.line - b.line);
 }
 const activeCue = (cues, time) => cues.filter(c => c.time <= time + .05).pop() || null;
 // l'ancre du début d'une partie : la sienne, ou une ancre posée à cet instant-là
 const anchorOfPart = (cues, p) => cues.find(c => c.part === p.id) || cues.find(c => !c.part && Math.abs(c.time - p.start) < .75);
 const partAt = time => partsOf(songId).find(p => time >= p.start - .05 && time < p.end - .05);
 // « 0:14 · Couplet » pour le début d'une partie, « ↳ 0:25 » pour une ancre en cours de partie
-const cueLabel = c => c.name ? `${clock(Math.floor(c.time))} · ${esc(c.name)}` : `${partAt(c.time) ? '↳ ' : ''}${clock(Math.floor(c.time))}`;
+const cueLabel = c => c.name ? `${clock(Math.floor(c.time))} · ${esc(c.name)}`
+  : c.until ? `${clock(Math.floor(c.time))} → ${clock(Math.floor(c.until))}` : `${partAt(c.time) ? '↳ ' : ''}${clock(Math.floor(c.time))}`;
 // le nom d'une partie, lu dans la tablature : « [Couplet] », « Refrain : »… sur la ligne cliquée ou juste au-dessus
 const HEADING = /^\s*(?:\[\s*([^\]]{1,40}?)\s*\]|((?:intro|verse|couplet|chorus|refrain|pre-?chorus|pr[ée]-?refrain|bridge|pont|solo|interlude|riff|outro|coda|fin)\b[^|:\[\]]{0,20}?)\s*:?)\s*$/i;
 function headingAt(lines, line){
@@ -2718,17 +2741,18 @@ function headingAt(lines, line){
 }
 // les libellés de la saisie, selon qu'on décrit une partie ou une ancre
 function renderPartForm(lines){
-  const anchor = part.editing === 'anchor', chosen = partsOf(songId).find(p => p.id === cueUI.source);
+  const anchor = part.editing === 'anchor', riff = part.editing === 'riff', chosen = partsOf(songId).find(p => p.id === cueUI.source);
   const playing = which => part.preview !== null && part.preview.which === which;
-  $('pTitle').textContent = anchor && chosen ? `Ancre dans « ${chosen.name} »` : '';
-  $('pNameBox').hidden = anchor;
+  $('pTitle').textContent = riff ? 'Durée de ce riff' : anchor && chosen ? `Ancre dans « ${chosen.name} »` : '';
+  $('pNameBox').hidden = anchor || riff;
   $('pEndBox').hidden = anchor;
   $('pStartText').textContent = anchor ? 'Moment' : 'Début';
   $('pPreviewStart').textContent = playing('start') ? '■ Stop' : anchor ? '▶ Aperçu' : '▶ Aperçu du début';
   $('pPreviewStart').setAttribute('aria-pressed', playing('start'));
   $('pPreviewEnd').textContent = playing('end') ? '■ Stop' : '▶ Aperçu de la fin';
   $('pPreviewEnd').setAttribute('aria-pressed', playing('end'));
-  $('pLine').textContent = !cueUI.active || part.editing === null ? ''
+  $('pLine').textContent = riff ? 'Écoute le morceau : « Ici » au moment où le riff commence, puis quand il finit.'
+    : !cueUI.active || part.editing === null ? ''
     : part.line === null ? (anchor ? 'Clique dans la tablature la ligne à afficher à ce moment.' : 'Clique dans la tablature la ligne où la partie commence.')
     : `Ligne choisie : « ${(lines[part.line] || '').trim().slice(0, 28) || 'ligne vide'} » (clique ailleurs pour changer)`;
 }
@@ -2759,11 +2783,13 @@ function renderTabView(){
   let pending = null;
   if (syncing && editing && part.line !== null){
     const start = parseStamp($('pStart').value), at = start === null ? '–' : clock(Math.floor(start));
-    pending = { line:part.line, label:part.editing === 'anchor' ? `↳ ${at}` : `${at} · ${esc($('pName').value.trim() || 'Nouvelle partie')}` };
-    if (part.editing !== 'anchor') cues = cues.filter(c => c.part !== part.editing);
+    const end = parseStamp($('pEnd').value);
+    pending = { line:part.line, label:part.editing === 'anchor' ? `↳ ${at}` : part.editing === 'riff' ? `${at} → ${end === null ? '…' : clock(Math.floor(end))}`
+      : `${at} · ${esc($('pName').value.trim() || 'Nouvelle partie')}` };
+    if (part.editing !== 'anchor') cues = cues.filter(c => part.editing === 'riff' ? !(c.until && c.line === part.line) : c.part !== part.editing);
   }
   // l'étendue de la partie qu'on place : de sa ligne jusqu'à la partie suivante dans la tablature, sinon jusqu'au bout
-  const first = !syncing ? null : editing && part.editing !== 'anchor' ? part.line : chosenCue ? chosenCue.line : null;
+  const first = !syncing || part.editing === 'riff' ? null : editing && part.editing !== 'anchor' ? part.line : chosenCue ? chosenCue.line : null;
   const own = editing && part.editing !== 'anchor' ? part.editing : cueUI.source;
   const after = first === null ? [] : cues.filter(c => c.part && c.part !== own && c.line > first).map(c => c.line);
   const last = after.length ? Math.min(...after) : lines.length;
@@ -2778,7 +2804,8 @@ function renderTabView(){
       (pending && here(pending.line) ? `<span class="cue pending">${pending.label}</span>` : '');
     const spot = `${now && here(now.line) ? ' now' : ''}${first !== null && from < last && block.lines.some(line => line >= first && line < last) ? ' in-part' : ''}`;
     return `<div class="blk t-${block.type}${spot}" data-line="${from}" data-lines="${block.lines.join(' ')}"${syncing ? ' tabindex="0"' : ''}>` +
-      `<div class="tab-gutter">${chips}</div><div class="blk-body">${blockHtml(block)}</div></div>`;     // rien de collé n'est interprété
+      `<div class="tab-gutter">${chips}</div><div class="blk-body">${blockHtml(block)}` +       // rien de collé n'est interprété
+      (syncing && block.type === 'riff' ? `<button type="button" class="riff-time" data-riff="${from}">Durée du riff</button>` : '') + '</div></div>';
   }).join('');
   box.scrollTop = scrolled;
   fitTab(); fitSide();
@@ -2841,6 +2868,7 @@ function tapLine(line){
   if (!(line >= 0 && line < lines.length)) return;
   // sans partie choisie, le clic en crée une à cet endroit
   if (part.editing === null && !partsOf(songId).some(p => p.id === cueUI.source)) openPart();
+  if (part.editing === 'riff') return;                        // la saisie porte sur le riff choisi
   if (part.editing !== null){
     part.line = line; refusePart('');
     if (part.editing === 'new' && $('pName').value === part.autoName){       // nom pas encore saisi : lu dans la tablature
@@ -2883,10 +2911,17 @@ function markCue(){
    Un riff se colore colonne après colonne (autant de fois qu'il est répété), des paroles accord après accord.
    Plus il y a d'ancres, plus c'est juste. */
 // où en est la lecture : pour chaque bloc atteint, la part déjà jouée (1 : tout le bloc)
-function readingAt(cues, time, blocks, parts, length){
+function readingAt(placed, time, blocks, parts, length){
+  // un riff dont la fin est indiquée : ce qui le suit commence à ce moment-là
+  const cues = [...placed];
+  placed.filter(c => c.until > c.time).forEach(c => {
+    const after = blocks[blocks.findIndex(block => block.lines.includes(c.line)) + 1];
+    if (after && !placed.some(q => q.time > c.time + .05 && q.time < c.until + .05)) cues.push({ k:-1, line:after.lines[0], time:c.until, part:'' });
+  });
+  cues.sort((a, b) => a.time - b.time);
   const from = activeCue(cues, time);
   if (!from) return null;
-  const next = cues[cues.indexOf(from) + 1], inside = from.part ? parts.find(p => p.id === from.part)
+  const next = cues.find(c => c.time > from.time + .01), inside = from.part ? parts.find(p => p.id === from.part)
     : parts.find(p => from.time >= p.start - .05 && from.time < p.end);
   let until = Math.min(next ? next.time : Infinity, inside ? inside.end : Infinity);
   if (!Number.isFinite(until)) until = length;
@@ -2960,8 +2995,9 @@ $('cueClear').addEventListener('click', () => {
   cuesCache[songId] = []; saveCues(songId); renderParts(); renderTabView();
 });
 $('songText').addEventListener('click', e => {
-  const b = e.target.closest('[data-uncue],[data-cue],[data-line]'); if (!b) return;
-  if (b.dataset.uncue !== undefined){
+  const b = e.target.closest('[data-uncue],[data-cue],[data-riff],[data-line]'); if (!b) return;
+  if (b.dataset.riff !== undefined){ if (cueUI.active && part.editing === null) openRiff(Number(b.dataset.riff)); }
+  else if (b.dataset.uncue !== undefined){
     cuesCache[songId] = cuesOf(songId).filter((c, k) => k !== Number(b.dataset.uncue)); saveCues(songId); renderParts(); renderTabView();
   } else if (b.dataset.cue !== undefined){
     const cue = placedCues().find(c => c.k === Number(b.dataset.cue));
