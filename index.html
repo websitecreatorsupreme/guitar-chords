@@ -366,6 +366,12 @@
   #songInfo{white-space:pre-wrap; overflow-wrap:anywhere; max-height:32vh; overflow:auto}   /* les retours à la ligne sont gardés */
   /* Play garde la même largeur quand il devient « Pause » ou « Stop » */
   .modes.track-actions button#trackPlay,.modes.strum-actions button#strumPlay{width:100px; min-width:0; padding-left:0; padding-right:0}
+  /* colonne étroite : la rythmique se resserre pour que ses flèches restent à côté du bouton */
+  @media (min-width:700px) and (max-width:1249px){
+    .strum-row{column-gap:8px}
+    .strum li{width:21px}
+    .modes.strum-actions button#strumPlay{width:82px}
+  }
   /* de l'air entre les groupes de la colonne : morceau, rythmique, repères (resserrés sur un écran bas) */
   .song-side{--cluster:38px}
   .track{margin-bottom:var(--cluster)}
