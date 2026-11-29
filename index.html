@@ -403,8 +403,8 @@
   .track-marks i.on{background:var(--ink); opacity:1; z-index:1}
   /* les parties : « Tout », puis une pastille par partie ; « Modifier » apparaît au survol */
   .parts{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:10px}
-  .parts button,.part-time button{font:inherit; font-size:.8rem; font-weight:600; padding:3px 11px; border:2px solid transparent; border-radius:999px; background:var(--chip); color:var(--ink); cursor:pointer}
-  .parts button:hover,.part-time button:hover{background:var(--chip-hover)}
+  .parts button,.part-time button,.part-patterns button{font:inherit; font-size:.8rem; font-weight:600; padding:3px 11px; border:2px solid transparent; border-radius:999px; background:var(--chip); color:var(--ink); cursor:pointer}
+  .parts button:hover,.part-time button:hover,.part-patterns button:hover{background:var(--chip-hover)}
   .parts button[aria-pressed="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}   /* comme la notation */
   .parts button.add{width:28px; height:28px; padding:0; font-size:1.05rem; line-height:1}
   .part-item{position:relative; max-width:100%}
@@ -424,7 +424,10 @@
   .part-form .part-title{font-size:.85rem; font-weight:700}
   .part-form .part-line{color:var(--muted)}
   .part-col{display:flex; flex-direction:column; gap:6px; min-width:0}
-  .part-time button[aria-pressed="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+  .part-patterns{grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:6px}
+  .part-patterns[hidden],.parts.strum-picks[hidden]{display:none}
+  .part-patterns span{display:contents}
+  .part-time button[aria-pressed="true"],.part-patterns button[aria-pressed="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
   .song-side.working>:not(.track){display:none}   /* pendant la saisie, seul le lecteur reste */
   .modes.track-actions.part-actions{align-items:center; gap:8px}
   #trackTime{position:absolute; top:50%; right:8px; transform:translateY(-50%); padding:1px 6px; border-radius:6px; background:var(--bg); white-space:nowrap; pointer-events:none; font-size:.74rem; color:var(--ink); font-variant-numeric:tabular-nums; opacity:.85}
@@ -457,6 +460,7 @@
   .parts{margin-top:14px; gap:8px}
   .song-side>.label{margin-bottom:12px}
   .strum-row{margin-bottom:14px}
+  .parts.strum-picks{margin:0 0 10px; gap:6px}
   .strum-shift{margin-bottom:var(--cluster)}
   .song-meta{margin-bottom:12px}
   .song-meta:last-child{margin-bottom:0}
@@ -468,6 +472,7 @@
   .song-side.snug .parts{margin-top:8px; gap:6px}
   .song-side.snug .modes.track-actions.sync-start{margin-top:8px}
   .song-side.snug .strum-row{margin-bottom:7px}
+  .song-side.snug .parts.strum-picks{margin-bottom:6px}
   .song-side.snug .song-meta{margin-bottom:5px; line-height:1.35}
   .song-side.tight{--cluster:7px}
   .song-side.tight .track-head,.song-side.tight .track-name,.song-side.tight>.label{margin-bottom:1px}
@@ -478,6 +483,7 @@
   .song-side.tight .modes.track-actions.sync-start{margin-top:4px}
   .song-side.tight .modes.track-actions button#cueStart{padding:0 10px; font-size:.78rem}
   .song-side.tight .strum-row{margin-bottom:3px}
+  .song-side.tight .parts.strum-picks{margin-bottom:3px}
   .song-side.tight .modes.strum-actions button{padding-top:1px; padding-bottom:1px}
   .song-side.tight .strum li{padding:0}
   .song-side.tight .strum b{font-size:1rem}
@@ -568,6 +574,9 @@
   .strum-edit{display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-bottom:14px}
   .strum-edit button{width:34px; padding:3px 0; border:0; border-radius:10px; font-family:inherit; font-size:1.15rem; font-weight:700; line-height:1.15; color:var(--ink); background:var(--chip); cursor:pointer}
   .strum-edit button span{display:block; font-size:.7rem; font-weight:600; color:var(--muted)}
+  .strum-edit button.reset{width:auto; margin-left:8px; padding:3px 0; background:none; font-size:.8rem; font-weight:400}
+  #fPatterns .pattern{padding-top:12px; border-top:1px solid var(--chip)}
+  #fAddPattern{margin-bottom:4px}
   .modes.form-actions{align-items:center; gap:10px; margin-top:4px}
   .form-actions .reset{margin-left:auto}
   @media (max-width:699px){
@@ -809,6 +818,7 @@
                 <div class="part-time"><label>Fin<input type="text" id="pEnd" inputmode="decimal" placeholder="0:00" autocomplete="off"></label><button type="button" data-here="pEnd" aria-label="Fin : position actuelle">Ici</button></div>
                 <div class="part-time"><button type="button" id="pPreviewEnd" data-preview="end" aria-pressed="false">▶ Aperçu de la fin</button></div>
               </div>
+              <div class="part-patterns" id="pPatternBox" hidden>Rythmique<span id="pPatterns"></span></div>
               <p class="part-line" id="pLine"></p>
               <p id="partNote" role="alert"></p>
               <div class="modes track-actions part-actions">
@@ -865,6 +875,7 @@
           <audio id="trackAudio" preload="metadata"></audio>
         </div>
         <p class="label">Strumming pattern · <span id="songTempo"></span></p>
+        <div class="parts strum-picks" id="strumPicks" role="group" aria-label="Rythmique affichée" hidden></div>
         <div class="strum-row">
           <div class="modes strum-actions"><button type="button" id="strumPlay" aria-pressed="false">Play</button></div>
           <ol class="strum" id="songStrum"></ol>
@@ -939,11 +950,17 @@
         <p class="form-help">« Autre accord » : frettes de la corde E grave à la E aiguë, par exemple x32010 (x : non jouée) ; doigts facultatifs, 1 à 4, T, ou - pour aucun.</p>
       </div>
       <div>
-        <p class="label">Strumming pattern : clique un coup pour le changer</p>
-        <div class="strum-edit" id="fStrum"></div>
-        <div class="form-pair">
-          <label>Tempo (bpm)<input type="number" id="fTempo" min="30" max="260"></label>
+        <p class="label">Strumming patterns : clique un coup pour le changer</p>
+        <div class="pattern">
+          <div class="form-pair">
+            <label>Nom<input type="text" id="fStrumName" maxlength="30" placeholder="Rythmique 1" autocomplete="off"></label>
+            <label>Tempo (bpm)<input type="number" id="fTempo" min="30" max="260"></label>
+          </div>
+          <div class="strum-edit" id="fStrum"></div>
         </div>
+        <div id="fPatterns"></div>
+        <button type="button" class="reset" id="fAddPattern">+ Ajouter une rythmique</button>
+        <p class="form-help">Avec plusieurs rythmiques, choisis celle de chaque partie du MP3 : survole la partie, puis « Modifier ».</p>
         <label>Lien vers les accords<input type="text" id="fSource" inputmode="url" placeholder="https://" autocomplete="off"></label>
         <label>Lien vers la tablature<input type="text" id="fTabSource" inputmode="url" placeholder="https://" autocomplete="off"></label>
         <div class="modes form-actions">
@@ -2070,12 +2087,19 @@ const LIBRARY_KEY = 'guitar-chords:songs';
 const text = value => typeof value === 'string' ? value : '';
 const clampTempo = value => Math.min(260, Math.max(30, Math.round(Number(value)) || 80));
 // remet un morceau dans la bonne forme, quoi qu'on ait lu
+const tidyStrum = list => {
+  const strum = (Array.isArray(list) ? list : []).filter(a => STROKES.includes(a)).slice(0, 16);
+  return strum.length ? strum : ['↓'];
+};
 function tidySong(song){
-  const strum = (Array.isArray(song.strum) ? song.strum : []).filter(a => STROKES.includes(a)).slice(0, 16);
   return {
     id:text(song.id).replace(/[^\w-]/g, ''), title:text(song.title), artist:text(song.artist), info:text(song.info),
     source:text(song.source), tabSource:text(song.tabSource), tempo:clampTempo(song.tempo),
-    strum:strum.length ? strum : ['↓'],
+    strum:tidyStrum(song.strum), strumName:text(song.strumName).slice(0, 30),
+    // les autres rythmiques, en plus de la première (tempo, strum)
+    patterns:(Array.isArray(song.patterns) ? song.patterns : []).slice(0, 11)
+      .map(p => ({ id:text(p && p.id).replace(/[^\w-]/g, ''), name:text(p && p.name).slice(0, 30), tempo:clampTempo(p && p.tempo), strum:tidyStrum(p && p.strum) }))
+      .filter(p => p.id),
     chords:(Array.isArray(song.chords) ? song.chords : []).map(c =>
       ({ name:text(c && c.name), level:text(c && c.level), frets:text(c && c.frets), fingers:text(c && c.fingers) }))
   };
@@ -2193,8 +2217,34 @@ function playStrum(frets, down, accent, when){
 }
 const countOf = k => k % 2 ? '&' : String((k / 2) % 4 + 1);            // 1 & 2 & 3 & 4 &
 const strokeName = a => a === '↓' ? 'coup vers le bas' : a === '↑' ? 'coup vers le haut' : 'silence';
+/* un morceau peut avoir plusieurs rythmiques : la première (tempo, strum) et d'autres ; chaque partie du MP3 choisit la sienne */
+const patternsOf = song => [{ id:'', name:song.strumName, tempo:song.tempo, strum:song.strum }, ...(song.patterns || [])]
+  .map((p, i) => ({ ...p, name:p.name || `Rythmique ${i + 1}` }));
+const newPatternId = () => `pat-${Math.random().toString(36).slice(2, 10)}`;
+// song : le morceau montré ; pick : la rythmique montrée ; part : la dernière partie suivie
+const strumView = { song:null, pick:'', part:null };
+const shownPattern = (song = currentSong()) => { const list = patternsOf(song); return list.find(p => p.id === strumView.pick) || list[0]; };
+function renderPicks(){
+  const list = patternsOf(currentSong()), shown = shownPattern();
+  $('strumPicks').hidden = list.length < 2;
+  $('strumPicks').innerHTML = list.length < 2 ? '' : list.map(p =>
+    `<button type="button" data-strum="${p.id}" aria-pressed="${p.id === shown.id}">${esc(p.name)}</button>`).join('');
+}
+// montre une autre rythmique ; si on l'écoutait, elle repart avec la nouvelle
+function pickPattern(id){
+  const list = patternsOf(currentSong()), found = list.find(p => p.id === id) || list[0];
+  if (found.id === shownPattern().id) return;
+  const playing = strummer.timer !== null;
+  if (playing) stopStrum();
+  strumView.pick = found.id;
+  renderPicks();
+  if (playing) startStrum(); else renderStrum();
+  fitSide();
+}
 function renderStrum(){
-  $('songStrum').innerHTML = currentSong().strum.map((arrow, k) =>
+  const shown = shownPattern();
+  $('songTempo').textContent = `${shown.tempo} bpm`;
+  $('songStrum').innerHTML = shown.strum.map((arrow, k) =>
     `<li${k === strummer.step ? ' class="on"' : ''} aria-label="${countOf(k)} : ${strokeName(arrow)}"><b>${arrow}</b><span>${countOf(k)}</span></li>`).join('');
   const playing = strummer.timer !== null;
   $('strumPlay').innerHTML = playing ? `${ICONS.stop}Stop` : `${ICONS.play}Play`;
@@ -2218,16 +2268,16 @@ function setShift(ms){
 // Les coups sont programmés un peu à l'avance sur l'horloge audio, qui ne dérive pas. Les flèches, elles,
 // suivent ce qu'on entend : le son sort avec un retard (surtout au casque Bluetooth) dont elles tiennent compte.
 function strumTick(){
-  const ctx = getCtx(), song = currentSong();
+  const ctx = getCtx(), song = currentSong(), played = shownPattern(song);
   const ahead = typeof document !== 'undefined' && document.hidden ? 1.5          // page cachée : minuteries ralenties
     : .12 + Math.max(0, -strumShift) / 1000;                    // flèches avancées : coups connus d'autant plus tôt
   const shape = song.chords.map(shapeFor).find(Boolean);        // premier accord connu, sinon un D
   if (strummer.next < ctx.currentTime) strummer.next = ctx.currentTime + .02;
   while (strummer.next < ctx.currentTime + ahead){
-    const step = strummer.count++ % song.strum.length, arrow = song.strum[step];
+    const step = strummer.count++ % played.strum.length, arrow = played.strum[step];
     if (arrow !== '·') playStrum(shape ? shape.level.frets : [x,x,0,2,3,2], arrow === '↓', step === 0, strummer.next);
     strummer.queue.push({ step, at:strummer.next });
-    strummer.next += 60 / song.tempo / 2;                       // un coup par croche
+    strummer.next += 60 / played.tempo / 2;                     // un coup par croche
   }
   strummer.timer = setTimeout(strumTick, 25);
   strumShow();                                                  // au cas où les images se font rares
@@ -2273,6 +2323,7 @@ function startStrum(){
   strummer.frame = requestAnimationFrame(strumFrame);
 }
 $('strumPlay').addEventListener('click', () => strummer.timer === null ? startStrum() : stopStrum());
+$('strumPicks').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickPattern(b.dataset.strum); });
 $('strumShift').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (b) setShift(b.id === 'shiftReset' ? 0 : strumShift + Number(b.dataset.shift));
@@ -2407,12 +2458,13 @@ const partsCache = {};
 // loop : ce qui est joué recommence sans fin ; replayAt : dernier clic sur Replay
 // pendant une saisie — endAuto : la fin n'a pas été choisie ; line : ligne cliquée dans la tablature ;
 // autoName : nom lu dans la tablature ; preview : l'aperçu en cours
-const part = { selected:null, editing:null, watch:null, loop:false, replayAt:0, endAuto:true, line:null, autoName:'', preview:null, previewTimer:null };
+const part = { selected:null, editing:null, watch:null, loop:false, replayAt:0, endAuto:true, line:null, autoName:'', preview:null, previewTimer:null, strum:'' };
 const DOUBLE_CLICK = 500;                                    // deux clics à moins d'une demi-seconde
 const PREVIEW = 4;                                           // durée d'un aperçu, en secondes
 function tidyParts(list){
   return (Array.isArray(list) ? list : []).map(p => ({ id:text(p && p.id).replace(/[^\w-]/g, ''), name:text(p && p.name).slice(0, 40),
-      start:Number(p && p.start), end:Number(p && p.end), auto:!!(p && p.auto) }))   // auto : fin non choisie
+      start:Number(p && p.start), end:Number(p && p.end), auto:!!(p && p.auto),       // auto : fin non choisie
+      ...(text(p && p.pattern).replace(/[^\w-]/g, '') ? { pattern:text(p.pattern).replace(/[^\w-]/g, '') } : {}) }))   // sa rythmique, si ce n'est pas la première
     .filter(p => p.id && p.start >= 0 && p.end > p.start && Number.isFinite(p.end))
     .sort((a, b) => a.start - b.start || a.end - b.end);
 }
@@ -2492,6 +2544,7 @@ function choosePart(id){
   renderParts(); renderMarks(); renderTabView();
   if (!chosen) return clearTimeout(part.watch);
   audio.currentTime = chosen.start;
+  strumView.part = chosen.id; pickPattern(chosen.pattern || '');
   renderTabView(); showAnchor(anchorOfPart(placedCues(), chosen));
   playTrack(); watchPart();
 }
@@ -2509,8 +2562,9 @@ function renderParts(){
   $('partForm').hidden = !editing || part.editing === 'rhythm';
   $('rhythmPanel').hidden = part.editing !== 'rhythm';
   const placed = syncing ? cuesOf(songId).map(c => c.part) : [];
+  const beats = patternsOf(currentSong()), beatOf = p => beats.length < 2 ? '' : ` · ${(beats.find(b => b.id === p.pattern) || beats[0]).name}`;
   const pills = list.map(p => `<span class="part-item"><button type="button" data-part="${p.id}" aria-pressed="${p.id === (syncing ? cueUI.source : part.selected)}" ` +
-    `title="${stamp(p.start)} – ${stamp(p.end)}">${esc(p.name)}${placed.includes(p.id) ? ' ✓' : ''}</button>` +
+    `title="${stamp(p.start)} – ${stamp(p.end)}${esc(beatOf(p))}">${esc(p.name)}${placed.includes(p.id) ? ' ✓' : ''}</button>` +
     `<button type="button" class="part-edit" data-editpart="${p.id}">Modifier</button></span>`).join('');
   const all = list.length && !syncing ? `<button type="button" data-part="" aria-pressed="${!selectedPart()}">Tout</button>` : '';
   const add = syncing ? '<button type="button" data-addpart>+ Nouvelle partie</button>'
@@ -2535,7 +2589,7 @@ function fillEnd(){
 }
 function openPartForm(editing, values){
   endPreview();
-  Object.assign(part, { editing, line:values.line, endAuto:values.endAuto, autoName:'', selected:null });
+  Object.assign(part, { editing, line:values.line, endAuto:values.endAuto, autoName:'', selected:null, strum:values.strum || '' });
   clearTimeout(part.watch);                                  // pendant la saisie, la lecture continue librement
   $('pName').value = values.name;
   $('pStart').value = stamp(values.start);
@@ -2549,7 +2603,7 @@ function openPart(id){
   const found = partsOf(songId).find(p => p.id === id);
   const placed = found && cueUI.active ? placedCues().find(c => c.part === found.id) : null;
   openPartForm(found ? found.id : 'new', found
-    ? { name:found.name, start:found.start, end:found.end, endAuto:found.auto, line:placed ? placed.line : null }
+    ? { name:found.name, start:found.start, end:found.end, endAuto:found.auto, line:placed ? placed.line : null, strum:found.pattern }
     : { name:'', start:$('trackAudio').currentTime || 0, end:null, endAuto:true, line:null });
   $('pName').focus({ preventScroll:true });
 }
@@ -2602,11 +2656,12 @@ function savePart(){
   if (cueUI.active && part.line === null) return refusePart('Clique dans la tablature la ligne où la partie commence.');
   const list = partsOf(songId), old = list.find(p => p.id === part.editing);
   const saved = { id:old ? old.id : newPartId(), name:$('pName').value.trim() || `Partie ${list.length + (old ? 0 : 1)}`,
-    start, end:stop, auto:part.endAuto };
+    start, end:stop, auto:part.endAuto, ...(part.strum ? { pattern:part.strum } : {}) };
   partsCache[songId] = fitParts([...list.filter(p => p !== old), saved], length);
   const kept = saveParts(songId);
   if (cueUI.active){ setPartCue(saved.id, part.line); Object.assign(cueUI, { source:saved.id, note:'' }); }
   closePart();
+  pickPattern(saved.pattern || ''); strumView.part = null;     // on montre ce qui vient d'être choisi
   if (!kept){ track.note = 'Ce navigateur ne peut pas garder les parties.'; renderTrack(); }
 }
 function saveAnchor(){
@@ -2668,6 +2723,7 @@ $('partForm').addEventListener('click', e => {
     if (b.dataset.here === 'pEnd') part.endAuto = false; else fillEnd();
     renderTabView();
   } else if (b.dataset.preview) playPreview(b.dataset.preview);
+  else if (b.dataset.strum !== undefined){ part.strum = b.dataset.strum; renderTabView(); }
   else if (b.id === 'pCancel') closePart();
   else if (b.id === 'pDelete') deletePart();
 });
@@ -2870,6 +2926,9 @@ function renderPartForm(lines){
   const playing = which => part.preview !== null && part.preview.which === which;
   $('pTitle').textContent = riff ? 'Durée de ce riff' : anchor && chosen ? `Ancre dans « ${chosen.name} »` : '';
   $('pNameBox').hidden = anchor || riff;
+  const beats = patternsOf(currentSong()), picked = beats.some(b => b.id === part.strum) ? part.strum : '';
+  $('pPatternBox').hidden = anchor || riff || beats.length < 2;
+  $('pPatterns').innerHTML = beats.map(b => `<button type="button" data-strum="${b.id}" aria-pressed="${b.id === picked}">${esc(b.name)} · ${b.tempo}</button>`).join('');
   $('pEndBox').hidden = anchor;
   $('pStartText').textContent = anchor ? 'Moment' : 'Début';
   $('pPreviewStart').textContent = playing('start') ? '■ Stop' : anchor ? '▶ Aperçu' : '▶ Aperçu du début';
@@ -3537,6 +3596,14 @@ function paintLoop(){
 function startPainting(){ if (paintFrame === null) paintFrame = requestAnimationFrame(paintLoop); }
 $('trackAudio').addEventListener('play', startPainting);
 ['timeupdate', 'seeked', 'pause'].forEach(type => $('trackAudio').addEventListener(type, paintTab));
+// avec la lecture guidée, la rythmique de la partie jouée s'affiche toute seule ; un choix à la main tient jusqu'à la partie suivante
+function followPattern(){
+  if (view !== 'songs' || draft || part.editing !== null) return;
+  const chosen = selectedPart(), now = chosen || partAt($('trackAudio').currentTime || 0);
+  if (!now || now.id === strumView.part || (!guided && !chosen)) return;
+  strumView.part = now.id; pickPattern(now.pattern || '');
+}
+['timeupdate', 'seeked'].forEach(type => $('trackAudio').addEventListener(type, followPattern));
 $('trackAudio').addEventListener('timeupdate', markCue);
 $('trackAudio').addEventListener('seeked', markCue);
 $('cueStart').addEventListener('click', startCueing);
@@ -3577,9 +3644,9 @@ $('songText').addEventListener('keydown', e => {
 let draft = null, dirty = false;
 const ask = message => typeof confirm !== 'function' || confirm(message);
 const emptyChord = () => ({ name:'', level:'', frets:'', fingers:'', custom:false });
-const blankSong = () => ({ id:`song-${Date.now().toString(36)}`, title:'', artist:'', info:'', source:'', tabSource:'', tempo:80,
+const blankSong = () => ({ id:`song-${Date.now().toString(36)}`, title:'', artist:'', info:'', source:'', tabSource:'', tempo:80, strumName:'', patterns:[],
   strum:['↓', '↑', '↓', '↑', '↓', '↑', '↓', '↑'], chords:[emptyChord()] });
-const FIELDS = { fTitle:'title', fArtist:'artist', fTempo:'tempo', fInfo:'info', fSource:'source', fTabSource:'tabSource', fTab:'tab' };
+const FIELDS = { fTitle:'title', fArtist:'artist', fStrumName:'strumName', fTempo:'tempo', fInfo:'info', fSource:'source', fTabSource:'tabSource', fTab:'tab' };
 const webLink = value => /^https?:\/\//i.test(value.trim()) ? value.trim() : '';   // seulement des pages web
 
 function chordOptions(c){
@@ -3619,11 +3686,26 @@ function pickChord(k, value){
   }
   draft.chords[k] = c;
 }
+// les coups d'une rythmique à modifier ; slot et length : les attributs qui disent laquelle
+const strokeButtons = (strum, slot, length) => strum.map((arrow, k) =>
+    `<button type="button" ${slot(k)} aria-label="${countOf(k)} : ${strokeName(arrow)}">${arrow}<span>${countOf(k)}</span></button>`).join('') +
+  `<button type="button" ${length(-1)} aria-label="Retirer un coup">−<span>coup</span></button>` +
+  `<button type="button" ${length(1)} aria-label="Ajouter un coup">+<span>coup</span></button>`;
+const nextStroke = arrow => STROKES[(STROKES.indexOf(arrow) + 1) % STROKES.length];
+function resizeStrum(strum, change){
+  if (change > 0 && strum.length < 16) strum.push(strum.length % 2 ? '↑' : '↓');
+  else if (change < 0 && strum.length > 1) strum.pop();
+}
 function renderStrumEdit(){
-  $('fStrum').innerHTML = draft.strum.map((arrow, k) =>
-      `<button type="button" data-slot="${k}" aria-label="${countOf(k)} : ${strokeName(arrow)}">${arrow}<span>${countOf(k)}</span></button>`).join('') +
-    '<button type="button" data-length="-1" aria-label="Retirer un coup">−<span>coup</span></button>' +
-    '<button type="button" data-length="1" aria-label="Ajouter un coup">+<span>coup</span></button>';
+  $('fStrum').innerHTML = strokeButtons(draft.strum, k => `data-slot="${k}"`, d => `data-length="${d}"`);
+  const field = (i, key, label, type, value, extra) =>
+    `<label>${label}<input type="${type}" data-prow="${i}" data-pkey="${key}" value="${esc(String(value))}" ${extra} autocomplete="off"></label>`;
+  $('fPatterns').innerHTML = draft.patterns.map((p, i) => `<div class="pattern"><div class="form-pair">` +
+    field(i, 'name', 'Nom', 'text', p.name, `maxlength="30" placeholder="Rythmique ${i + 2}"`) +
+    field(i, 'tempo', 'Tempo (bpm)', 'number', p.tempo, 'min="30" max="260"') +
+    `</div><div class="strum-edit">${strokeButtons(p.strum, k => `data-pslot="${i}:${k}"`, d => `data-plength="${i}:${d}"`)}` +
+    `<button type="button" class="reset" data-premove="${i}" aria-label="Retirer la rythmique ${i + 2}">Retirer</button></div></div>`).join('');
+  $('fAddPattern').hidden = draft.patterns.length >= 11;
 }
 function openForm(song){
   stopStrum(); pauseTrack();
@@ -3632,6 +3714,7 @@ function openForm(song){
   $('fSaved').textContent = '';
   draft = JSON.parse(JSON.stringify(song)); dirty = false;
   draft.tab = sheetOf(draft.id).text;
+  draft.patterns = draft.patterns || []; draft.strumName = draft.strumName || '';
   draft.chords.forEach(c => {
     const chord = libraryChord(c.name);
     c.custom = !!c.frets || (!!c.name && !chord);
@@ -3708,12 +3791,13 @@ function renderSongs(){
   $('songChords').innerHTML = song.chords.map(songDiagram).join('');
   const columns = Math.min(8, Math.max(7, song.chords.length));
   if ($('songChords').style.setProperty) $('songChords').style.setProperty('--n', columns);
-  $('songTempo').textContent = `${song.tempo} bpm`;
   $('songInfo').textContent = song.info;
   [['songSource', webLink(song.source)], ['songTabSource', webLink(song.tabSource)]].forEach(([id, url]) => {
     $(id).hidden = !url;
     if (url) $(id).href = url;
   });
+  if (strumView.song !== song.id) Object.assign(strumView, { song:song.id, pick:'', part:null });
+  renderPicks();
   renderStrum();
   renderSheet();
   showTrack(song.id);
@@ -3738,6 +3822,7 @@ $('songForm').addEventListener('input', e => {
   const field = FIELDS[e.target.id], row = e.target.dataset.row;
   if (field) draft[field] = e.target.value;
   else if (row !== undefined) draft.chords[row][e.target.dataset.key] = e.target.value;
+  else if (e.target.dataset.prow !== undefined) draft.patterns[e.target.dataset.prow][e.target.dataset.pkey] = e.target.value;
   dirty = true; $('fSaved').textContent = '';
   if (field === 'title' || field === 'artist') renderEditList();
 });
@@ -3757,15 +3842,21 @@ $('songForm').addEventListener('click', e => {
   // « Annuler » revient à la version enregistrée (ou au morceau précédent, pour une chanson pas encore créée)
   if (b.id === 'fCancel') return openForm(allSongs().find(s => s.id === draft.id) || currentSong());
   if (b.id === 'fDelete') return deleteSong();
-  const { remove, slot, length } = b.dataset;
+  const { remove, slot, length, pslot, plength, premove } = b.dataset;
+  const strokes = [slot, length, pslot, plength, premove].some(v => v !== undefined) || b.id === 'fAddPattern';
   if (b.id === 'fAddChord') draft.chords.push(emptyChord());
   else if (remove !== undefined) draft.chords.splice(Number(remove), 1);
-  else if (slot !== undefined) draft.strum[slot] = STROKES[(STROKES.indexOf(draft.strum[slot]) + 1) % STROKES.length];
-  else if (length === '1' && draft.strum.length < 16) draft.strum.push(draft.strum.length % 2 ? '↑' : '↓');
-  else if (length === '-1' && draft.strum.length > 1) draft.strum.pop();
-  else return;
+  else if (slot !== undefined) draft.strum[slot] = nextStroke(draft.strum[slot]);
+  else if (length !== undefined) resizeStrum(draft.strum, Number(length));
+  else if (pslot !== undefined){ const [i, k] = pslot.split(':').map(Number); draft.patterns[i].strum[k] = nextStroke(draft.patterns[i].strum[k]); }
+  else if (plength !== undefined){ const [i, change] = plength.split(':').map(Number); resizeStrum(draft.patterns[i].strum, change); }
+  else if (premove !== undefined) draft.patterns.splice(Number(premove), 1);
+  else if (b.id === 'fAddPattern'){                  // une nouvelle part de la dernière : souvent proche
+    const last = draft.patterns[draft.patterns.length - 1] || draft;
+    draft.patterns.push({ id:newPatternId(), name:'', tempo:last.tempo, strum:last.strum.slice() });
+  } else return;
   dirty = true;
-  if (slot !== undefined || length !== undefined) return renderStrumEdit();
+  if (strokes) return renderStrumEdit();
   renderChordRows();
 });
 $('songForm').addEventListener('submit', e => { e.preventDefault(); saveSong(); });
